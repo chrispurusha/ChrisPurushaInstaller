@@ -1,0 +1,26 @@
+# ciModel.c
+
+Everything runs on the main thread, from a timer; answers arrive on other threads and are left under a lock for the next
+tick. One request is out at a time.
+
+## 1. A check
+The catalogue, the list of public repositories, each one's `installer.txt`, then each product repository's releases, and its
+files at the tag. Only the repository list and the releases count against GitHub's allowance of 60 anonymous requests an
+hour, about ten a check. So the answers are kept (`cache.txt`) and used again for ten minutes, and whenever GitHub cannot be
+reached; Check Again always asks.
+
+A beta is chosen only when there is no finished release, or a beta is what is installed.
+
+## 2. Installed
+Read from the bundles' `Info.plist`, both formats and every copy; the oldest decides. A version that is not a release's
+(`1.1.1-3-gabc`, `1.0`) is "another build": it may be newer, so Update all leaves it and Replace asks. With no release to be
+had, what is installed is still listed so that it can be removed.
+
+## 3. Jobs
+One install job for each release, so sixteen plug-ins from one `.dmg` are one download and at most one password. Installing
+takes the formats switched on; updating takes the formats already there. Nothing is replaced or removed while the
+application itself is running, and quitting waits for a job to end.
+
+## 4. The scan
+See `Docs/adding-products.md`. `raw.githubusercontent.com` answers at `HEAD`, whatever the default branch is called, and may be
+five minutes behind a push.

@@ -1,0 +1,25 @@
+#!/bin/zsh
+# Drives the installer's model against the real releases, under a folder of its own. Docs/code-notes/ciTest.md
+#
+#   test/do-test <folder> <command>...     see ciTest.m; the folder keeps its installs from one run to the next
+
+set -e
+HERE=${0:a:h:h}
+SL=${SYNTHLIB_DIR:-$HERE/../SynthLib}
+[[ -n $1 ]] || { print -u2 "usage: ${0:t} <folder> <command>..."; exit 2; }
+mkdir -p "$1"
+ROOT=${1:A}; shift
+APP=$ROOT/ciTest.app/Contents
+mkdir -p $APP/MacOS $APP/Resources $ROOT/files $ROOT/home
+cp ${CI_CATALOGUE:-$HERE/Resources/catalogue.txt} $APP/Resources/catalogue.txt
+
+if [[ ! -x $APP/MacOS/ciTest || -n $(find $HERE/src $HERE/test $SL/build/libSynthLib.a -newer $APP/MacOS/ciTest) ]]; then
+    FLAGS=(-g -O1 -Wall -Wextra -fsanitize=address,undefined -mmacosx-version-min=12.0 -I$HERE/src -I$SL/src -I$SL/plugin
+           -I$SL/ThirdParty/glfw/include)
+    clang $FLAGS -Dci_fetch_text=ci_test_fetch_text -c $HERE/src/ciModel.c -o $ROOT/ciModel.o
+    clang $FLAGS -c $HERE/src/ciCatalogue.c -o $ROOT/ciCatalogue.o
+    clang $FLAGS -fobjc-arc $HERE/test/ciTest.m $HERE/src/ciPlatformMac.m $ROOT/ciModel.o $ROOT/ciCatalogue.o \
+        $SL/build/libSynthLib.a $SL/build/libfreetype.a -lc++ -framework Cocoa -framework Metal -framework QuartzCore \
+        -framework CoreAudio -framework CoreMIDI -framework AudioToolbox -framework Security -o $APP/MacOS/ciTest
+fi
+HOME=$ROOT/home CFFIXED_USER_HOME=$ROOT/home SYNTHLIB_UPDATE_ROOT=$ROOT/files $APP/MacOS/ciTest "$@"

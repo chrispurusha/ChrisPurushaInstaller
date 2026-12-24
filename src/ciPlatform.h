@@ -1,0 +1,35 @@
+/*
+ * ChrisPurushaInstaller - what the Mac does for it.
+ *
+ * Copyright (C) 2026 Chris Turner
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#ifndef __CI_PLATFORM_H__
+#define __CI_PLATFORM_H__
+
+#include <stdbool.h>
+#include <stddef.h>
+
+// A small text file by https, off the calling thread; done on any thread, text NULL when it could not be had
+void ci_fetch_text(const char * url, const char * userAgent, void (*done)(const char * text));
+int ci_public_repos(const char * json, const char * owner, char names[][48], int max); // from GitHub's list; no forks
+void ci_bundle_version(const char * path, char * out, size_t len);                     // as its Info.plist says, "" when it does not
+bool ci_app_running(const char * path);
+const char * ci_builtin_catalogue(void);                                               // Resources/catalogue.txt
+const char * ci_cache_folder(void);
+void ci_clear_cache(void);
+
+#endif // __CI_PLATFORM_H__

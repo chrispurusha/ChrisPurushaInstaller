@@ -1,0 +1,68 @@
+#!/bin/zsh
+#
+# do-release - builds ChrisPurushaInstaller for a Mac release, universal, into ChrisPurushaInstaller-<version>.dmg.
+#
+#   ./do-release beta|patch|minor|major|final   the next version, from the newest tag
+#   ./do-release 0.1.0-beta.1                   a version as given, as the first must be
+#   ./do-release beta ~/tmp                     into a different directory (default: the Desktop)
+#
+# Never creates or pushes the tag. The version, the checks and the packing are ../SynthLib/tools/release.zsh.
+
+set -e
+cd ${0:a:h}
+source ../SynthLib/tools/release.zsh
+
+release_begin ChrisPurushaInstaller "$@"
+VOLUME="CP Installer $VERSION_CLEAN"
+
+print "==> $PRODUCT.app"
+release_build env INSTALLER_VERSION=$VERSION_CLEAN INSTALLER_OUT_DIR=$STAGE/app SYNTHLIB_RELEASE_BUILD=1 ./do-build --no-install
+release_check_bundle "$STAGE/app/$PRODUCT.app"
+cp -R "$STAGE/app/$PRODUCT.app" "$RELEASE_DIR/"
+ln -s /Applications "$RELEASE_DIR/Applications"
+release_licence ../SynthLib/ThirdParty/freetype/docs/FTL.TXT "FreeType FTL.txt"
+release_licence LICENSE "LICENSE.txt"
+
+release_read_me <<EOF
+$PRODUCT $VERSION_CLEAN
+========================
+
+Installs, updates and removes Chris Purusha's plug-ins and applications.
+
+STEP 1 - INSTALL
+
+Drag "$PRODUCT.app" onto the Applications folder shown in this
+window. Do not run it from this disk image.
+
+STEP 2 - UNLOCK
+
+It is not notarized by Apple, so macOS blocks the first launch and may claim it
+is damaged. It isn't - macOS says that about any app it cannot check with Apple.
+
+Open Terminal (Applications > Utilities > Terminal), then copy and paste this
+line and press Return:
+
+    xattr -dr com.apple.quarantine /Applications/$PRODUCT.app
+
+It prints nothing if it worked. You only need to do this once: what it installs
+needs no unlocking, and it updates itself.
+
+Alternative: double-click the app, dismiss the warning, then open System
+Settings > Privacy & Security, scroll down, and click "Open Anyway".
+
+STEP 3 - USE IT
+
+Choose VST3, Audio Unit or both at the top, then press Install beside each thing
+you want. Restart your DAW, or have it rescan its plug-ins, to see them.
+
+Remove moves to the Trash; your settings and presets stay. Quit an application
+before updating or removing it. Help > How It Works says more.
+
+WHAT IT TALKS TO
+
+Only GitHub, for the releases of github.com/chrispurusha. Each download is
+checked against the checksum published there before anything is installed.
+EOF
+
+release_pack
+release_tag_hint

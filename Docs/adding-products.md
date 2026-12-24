@@ -1,0 +1,37 @@
+# Adding a plug-in or application
+
+At each check the installer lists the public repositories of `chrispurusha` on GitHub, leaving out forks and archived ones, and
+asks each for a file named `installer.txt`. Private repositories are not in that list. So a new product needs two things:
+
+1. **`installer.txt` in the top folder of its repository**, on the default branch and in the release's tag:
+
+   ```
+   # comments are ignored
+   app|My Editor|Applications|One line on what it is.
+   plugin|MySynth|Instruments and effects|One line on what it is.
+   ```
+
+   `app` is `My Editor.app`; `plugin` is `MySynth.vst3` and `MySynth.component`. The third field is the group it is shown in:
+   `Applications`, `Instruments and effects`, `Studio tools`, or a new one.
+
+2. **A release** tagged `V1.2.3` or `V1.2.3-beta.4`, with one `.dmg` holding those bundles at its top level. The projects'
+   `do-release` scripts make exactly that.
+
+It then appears at the next check. A repository without the file is not offered, whatever it releases.
+
+A repository of many plug-ins can name its own list in place of `plugin` lines:
+
+```
+list|products.txt|Instruments and effects
+```
+
+with one `name|what it is` a line. AllAlike's `products.txt` is read this way already, so **a new Alike appears with the
+AllAlike release that first lists it**. Each is a separate item, though they share a download. AllAlike's
+`installer.txt` holds that `list` line and an `app` line for each Alike that is an application too, so plug-in and application
+are separate items.
+
+The file is read again at the release's tag, so what is on the main branch but not released yet is not offered. A file
+speaks only for its own repository.
+
+`Resources/catalogue.txt` holds the products there were when the installer was written, for when a repository's own file cannot
+be read; the file replaces what the catalogue says of its repository. **Never put a private product in either.**

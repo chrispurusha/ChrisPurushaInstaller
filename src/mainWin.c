@@ -48,6 +48,7 @@ static const char *const    kHelp  =
     "Each product has a line for its application and one for its plug-in, as far as it has them. Install puts the newest release on this PC, Update replaces an older one, and Remove moves it to the Recycle Bin.\n\n"
     "Reinstall downloads the release again and puts it in place of the copy that is there, if something has gone wrong with it.\n\n"
     "Applications go in your account's own Programs folder and in the Start menu. Plug-ins are VST3s and go in the VST3 folder every DAW looks in, so Windows asks for permission. Restart your DAW, or have it rescan its plug-ins, to see them.\n\n"
+    "A script goes in Remote Scripts in Ableton Live's User Library. Restart Live and choose it as a Control Surface in its settings.\n\n"
     "Everything comes from Chris Purusha's own releases on GitHub, and is checked against the checksum published there before it is installed.\n\n"
     "\"Another build\" is a copy whose version is not a release's number. Update All leaves those alone.\n\n"
     "The installer looks for its own updates too: a button at the top says when there is one.";

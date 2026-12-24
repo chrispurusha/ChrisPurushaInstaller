@@ -1,11 +1,11 @@
 # What the installer offers: Chris Purusha's public plug-ins and applications. Only public repositories belong here.
 #
-#   item|repository|app or plugin|name|group|what it is
+#   item|repository|app, plugin or script|name|group|what it is
 #   (the group is not shown: an application joins the line of the plug-in it is named after)
 #   list|repository|file|group          one plug-in a line in the release's own file ("name|what it is"), which then
 #                                       replaces this repository's items; they stand in for a release without the file
 #
-# The bundles are <name>.app, <name>.vst3 and <name>.component. An item is shown once its repository has a release.
+# The bundles are <name>.app, <name>.vst3 and <name>.component; a script is a folder for Ableton Live's Remote Scripts. An item is shown once its repository has a release.
 # The newest copy of this file is read from the repository's main branch; the one built in is used when it cannot be.
 
 item|G2Alike|app|G2Alike|Applications|Editor for the Nord Modular G2, which also plays its patches itself.
@@ -33,3 +33,4 @@ item|GenBridge|plugin|GenBridge|Studio tools|Brings a second audio device into y
 item|MidiSyncTool|plugin|MidiSyncTool|Studio tools|Sends, measures and corrects MIDI clock. Beta.
 item|MidiSeqTool|plugin|MidiSeqTool|Studio tools|Learns a MIDI part and plays it back with changes.
 item|Turnaround|plugin|Turnaround|Studio tools|Fills at the end of every phrase, drawn at random.
+item|SetPad|script|SetPad|Studio tools|Ableton Live's clips, scenes, transport and mixer in an iPad's browser. Beta.

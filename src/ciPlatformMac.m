@@ -74,6 +74,10 @@ void ci_bundle_version(const char * path, char * out, size_t len) {
     NSDictionary * info = [NSDictionary dictionaryWithContentsOfFile:[@(path) stringByAppendingPathComponent:@"Contents/Info.plist"]];
     id             text = info[@"CFBundleShortVersionString"];
 
+    if (info == nil) {      // a Live script's folder
+        text = [NSString stringWithContentsOfFile:[@(path) stringByAppendingPathComponent:@"version.txt"] encoding:NSUTF8StringEncoding error:nil];
+        text = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    }
     snprintf(out, len, "%s", [text isKindOfClass:[NSString class]] ? [text UTF8String] : "");
 }
 

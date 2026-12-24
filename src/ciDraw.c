@@ -95,7 +95,7 @@ static void draw_version(const tCiRow * row, double y) {
             break;
 
         default:
-            snprintf(line, sizeof(line), "%s%s", row->installed, (row->item.app || (CI_FORMATS == 1)) ? "" : (row->has[0] && row->has[1]) ? "  VST3 + AU" : row->has[0] ? "  VST3" : "  AU");
+            snprintf(line, sizeof(line), "%s%s", row->installed, (row->item.app || row->item.script || (CI_FORMATS == 1)) ? "" : (row->has[0] && row->has[1]) ? "  VST3 + AU" : row->has[0] ? "  VST3" : "  AU");
             simple_text(VERSION_X, y, 12.0, VERSION_W, gSimpleGreen, line);
             break;
     }
@@ -154,7 +154,7 @@ static void draw_product(const tCiProduct * product, double y) {
     }
 
     if (product->plugin >= 0) {
-        draw_part(product->plugin, "Plug-in", at);
+        draw_part(product->plugin, item->script ? "Script" : "Plug-in", at);
     }
 }
 
@@ -277,7 +277,7 @@ static void press_row(tHitKind kind, int index) {
     if (kind == eHitRemove) {
         snprintf(title, sizeof(title), "Remove %s?", row->item.name);
         snprintf(message, sizeof(message), "%s moves to " CI_BIN ". Its settings and your own presets stay where they are.",
-                 row->item.app ? "The application" : "The plug-in");
+                 row->item.app ? "The application" : row->item.script ? "The script" : "The plug-in");
         synthlib_update_native_dialog(title, message, "Remove", "Cancel", NULL, remove_answered);
     } else {
         snprintf(title, sizeof(title), "Replace %s?", row->item.name);

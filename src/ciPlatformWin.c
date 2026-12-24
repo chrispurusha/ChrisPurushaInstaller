@@ -31,6 +31,7 @@
 
 #include "ciPlatform.h"
 #include "synthlibJson.h"
+#include "synthlibUpdate.h"
 #include "synthlibUpdateWin.h"
 
 #define WIDE_PATH         (1024)
@@ -63,7 +64,8 @@ static unsigned little(const unsigned char * p, int bytes) {
     return value;
 }
 
-// notes §1 - from a zip's last bytes, "|name|name|" of what is at the top of its x64 and arm64 folders
+// notes §1 - from a zip's last bytes, "|name|name|" of what is at the top of its x64 and arm64 folders, and any other folder
+// at its own top as a Live script
 static char * zip_names(const unsigned char * tail, size_t length, long size) {
     char * names = (char *)calloc(1, 4096);
     size_t end   = (length >= 22) ? (length - 22) : 0;
@@ -109,7 +111,19 @@ static char * zip_names(const unsigned char * tail, size_t length, long size) {
                 used += strlen(wanted) - 1;
             }
         }
-        at   += 46 + (long)n + (long)little(tail + at + 30, 2) + (long)little(tail + at + 32, 2);
+
+        if ((slash != NULL) && (strncmp(path, "x64/", 4) != 0) && (strncmp(path, "arm64/", 6) != 0)) {
+            char wanted[300];
+
+            *slash = '\0';
+            snprintf(wanted, sizeof(wanted), "|%s" SYNTHLIB_LIVE_SCRIPT "|", path);
+
+            if ((strstr(names, wanted) == NULL) && (used + strlen(wanted) < 4096)) {
+                strcpy(names + used, wanted + 1);
+                used += strlen(wanted) - 1;
+            }
+        }
+        at += 46 + (long)n + (long)little(tail + at + 30, 2) + (long)little(tail + at + 32, 2);
     }
 
     return names;
@@ -284,6 +298,24 @@ static void find_version(const char * data, size_t size, char * out, size_t len)
     }
 }
 
+// A Live script's folder says it in a file
+static void read_version_file(const wchar_t * folder, char * out, size_t len) {
+    wchar_t path[WIDE_PATH];
+    char    text[64] = "";
+    FILE *  in;
+
+    _snwprintf(path, WIDE_PATH, L"%ls\\version.txt", folder);
+    path[WIDE_PATH - 1] = L'\0';
+    in                  = _wfopen(path, L"rb");
+
+    if (in != NULL) {
+        text[fread(text, 1, sizeof(text) - 1, in)] = '\0';
+        fclose(in);
+        text[strcspn(text, "\r\n ")]               = '\0';
+    }
+    snprintf(out, len, "%s", text);
+}
+
 void ci_bundle_version(const char * path, char * out, size_t len) {
     static struct {
         wchar_t  path[WIDE_PATH];
@@ -301,6 +333,11 @@ void ci_bundle_version(const char * path, char * out, size_t len) {
     leaf = wcsrchr(wide, L'\\');
 
     if (!GetFileAttributesExW(wide, GetFileExInfoStandard, &about) || (leaf == NULL)) {
+        return;
+    }
+
+    if ((about.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && (wcsrchr(leaf, L'.') == NULL)) {
+        read_version_file(wide, out, len);
         return;
     }
 

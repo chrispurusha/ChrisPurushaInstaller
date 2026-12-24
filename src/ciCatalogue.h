@@ -32,7 +32,8 @@ typedef struct {
     char repo[48];
     char name[48];
     char what[320];
-    bool app;            // <name>.app; otherwise <name>.vst3 and <name>.component
+    bool app;            // <name>.app
+    bool script;         // <name>, a folder of Ableton Live's; neither: <name>.vst3 and <name>.component
 } tCiItem;
 
 typedef struct {

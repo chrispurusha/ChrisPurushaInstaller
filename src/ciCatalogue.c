@@ -94,7 +94,7 @@ static tCiSource * source_for(tCiCatalogue * c, const char * repo) {
     return s;
 }
 
-static bool add_item(tCiCatalogue * c, const char * repo, bool app, const char * name, const char * what) {
+static bool add_item(tCiCatalogue * c, const char * repo, const char * kind, const char * name, const char * what) {
     if (!safe_name(name) || (c->itemCount >= CI_MAX_ITEMS)) {
         return false;
     }
@@ -104,7 +104,8 @@ static bool add_item(tCiCatalogue * c, const char * repo, bool app, const char *
     snprintf(item->repo, sizeof(item->repo), "%s", repo);
     snprintf(item->name, sizeof(item->name), "%s", name);
     copy_text(item->what, sizeof(item->what), what);
-    item->app = app;
+    item->app    = (strcmp(kind, "app") == 0);
+    item->script = (strcmp(kind, "script") == 0);
     return true;
 }
 
@@ -126,7 +127,7 @@ bool ci_catalogue_parse(tCiCatalogue * c, const char * text) {
         }
 
         if ((n == 6) && (strcmp(f[0], "item") == 0) && (source_for(fresh, f[1]) != NULL)) {
-            (void)add_item(fresh, f[1], strcmp(f[2], "app") == 0, f[3], f[5]);
+            (void)add_item(fresh, f[1], f[2], f[3], f[5]);
         } else if ((n == 4) && (strcmp(f[0], "list") == 0) && safe_name(f[2])) {
             tCiSource * s = source_for(fresh, f[1]);
 
@@ -172,11 +173,10 @@ bool ci_catalogue_take_repo(tCiCatalogue * c, const char * repo, const char * te
     }
 
     while ((s != NULL) && ((text = next_line(text, line)) != NULL)) {
-        int  n   = split(line, f, 4);
-        bool app = (strcmp(f[0], "app") == 0);
+        int n = split(line, f, 4);
 
-        if ((n == 4) && (app || (strcmp(f[0], "plugin") == 0))) {
-            found += add_item(fresh, repo, app, f[1], f[3]) ? 1 : 0;
+        if ((n == 4) && ((strcmp(f[0], "app") == 0) || (strcmp(f[0], "plugin") == 0) || (strcmp(f[0], "script") == 0))) {
+            found += add_item(fresh, repo, f[0], f[1], f[3]) ? 1 : 0;
         } else if ((n == 3) && (strcmp(f[0], "list") == 0) && safe_name(f[1])) {
             snprintf(s->listFile, sizeof(s->listFile), "%s", f[1]);
             found++;
@@ -284,7 +284,7 @@ bool ci_catalogue_take_list(tCiCatalogue * c, const tCiSource * source, const ch
                 if ((line[0] != '#') && (split(line, f, 2) == 2)) {
                     const tCiItem * known = plugin_of(c, repo, f[0]);    // the catalogue's own words are shorter
 
-                    added += add_item(fresh, repo, false, f[0], (known != NULL) ? known->what : f[1]) ? 1 : 0;
+                    added += add_item(fresh, repo, "plugin", f[0], (known != NULL) ? known->what : f[1]) ? 1 : 0;
                 }
             }
         }

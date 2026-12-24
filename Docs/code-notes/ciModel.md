@@ -40,3 +40,8 @@ On Windows a release's zip may hold less than its `installer.txt` names: AllAlik
 zip itself is asked (`ciPlatformWin.md` §1), and what is not in it is not listed. The answer is kept beside the release's. When it
 cannot be had, everything named is listed, and an install of what is not there says so. A Mac's disk image is not asked: it holds
 all that is named.
+
+## 8. Scripts
+A script (SetPad) has one form, like an application, but belongs to a host, like a plug-in. It takes the plug-in's place on its
+line, labelled Script. SynthLib finds Live's User Library (its `synthlibUpdate.md` §11). Without one the script is still listed, and
+Install says why it cannot; "Install all" leaves it out, or everyone without Live would end on an error.

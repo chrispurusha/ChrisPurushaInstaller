@@ -11,6 +11,10 @@ asks each for a file named `installer.txt`. Private repositories are not in that
    plugin|MySynth|Instruments and effects|One line on what it is.
    ```
 
+   A third kind, `script|SetPad|...`, is a control surface script for Ableton Live: the folder `SetPad`, which goes in Remote
+   Scripts in Live's User Library. Its release has one `SetPad-<version>.zip` for the Mac and Windows, named exactly after the
+   repository, with that folder at its top and the version in the folder's `version.txt`. Installers before 0.3.0 pass it over.
+
    `app` is `My Editor.app`; `plugin` is `MySynth.vst3` and `MySynth.component`. An application and a plug-in of the same name share a line in
    the list, and so does an application named after the plug-in with a word added (`GenBridge Monitor`), which that word then
    labels. The third field is a kind, for whoever reads the file; it is not shown.

@@ -102,7 +102,7 @@ int main(int argc, char ** argv) {
             for (int i = 0; i < ci_model_rows(); i++) {
                 const tCiRow * r = ci_model_row(i);
 
-                printf("  %-20s %s latest %-14s installed %-22s %-9s %d%d\n", r->item.name, r->item.app ? "app   " : "plugin", r->latest,
+                printf("  %-20s %s latest %-14s installed %-22s %-9s %d%d\n", r->item.name, r->item.app ? "app   " : r->item.script ? "script" : "plugin", r->latest,
                        r->installed, kStates[r->state], r->has[0], r->has[1]);
             }
 

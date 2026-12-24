@@ -122,7 +122,11 @@ static void say(bool bad, const char * text) {
 // ---- What is installed ------------------------------------------------------------------------------------------
 
 static void bundle_name(const tCiItem * item, int format, char out[64]) {
-    snprintf(out, 64, "%s%s", item->name, item->app ? CI_APP : kFormats[format]);
+    snprintf(out, 64, "%s%s", item->name, item->app ? CI_APP : item->script ? SYNTHLIB_LIVE_SCRIPT : kFormats[format]);
+}
+
+static bool in_formats(const tCiItem * item) {    // a plug-in, which comes in more than one
+    return !item->app && !item->script;
 }
 
 static int source_index(const char * repo) {
@@ -144,7 +148,7 @@ static void look_at(tCiRow * row) {
     (void)synthlib_version_parse(row->latest, &latest);
     row->installed[0] = '\0';
 
-    for (int f = 0; f < (row->item.app ? 1 : CI_FORMATS); f++) {
+    for (int f = 0; f < (in_formats(&row->item) ? CI_FORMATS : 1); f++) {
         char name[64];
         int  copies = 0;
 
@@ -279,7 +283,7 @@ static bool has_beta(const char * repo) {
     for (int i = 0; i < gCatalogue.itemCount; i++) {
         const tCiItem * item = &gCatalogue.items[i];
 
-        for (int f = 0; (strcmp(item->repo, repo) == 0) && (f < (item->app ? 1 : CI_FORMATS)); f++) {
+        for (int f = 0; (strcmp(item->repo, repo) == 0) && (f < (in_formats(item) ? CI_FORMATS : 1)); f++) {
             char             name[64], text[64];
             tSynthLibVersion v = {0};
 
@@ -703,7 +707,7 @@ static bool wanted(const tCiRow * row, int format, bool remove) {
     if (remove) {
         return row->has[format];
     }
-    return row->item.app || row->has[format] || ci_model_format(format);
+    return !in_formats(&row->item) || row->has[format] || ci_model_format(format);
 }
 
 static void add_to_job(int r, bool remove) {
@@ -715,7 +719,7 @@ static void add_to_job(int r, bool remove) {
         return;
     }
     take[0]     = wanted(row, 0, remove);
-    take[1]     = (CI_FORMATS > 1) && !row->item.app && wanted(row, 1, remove);
+    take[1]     = (CI_FORMATS > 1) && in_formats(&row->item) && wanted(row, 1, remove);
 
     if (!take[0] && !take[1]) {
         say(true, "Switch on VST3 or Audio Unit first.");
@@ -781,11 +785,19 @@ const char * ci_model_newer_self(void) {
     return gSelf.version;
 }
 
+// What "Install all" takes: not a script when there is no Live to put it in
+static bool is_missing(const tCiRow * row) {
+    char name[64];
+
+    bundle_name(&row->item, 0, name);
+    return (row->state == eCiNotInstalled) && (!row->item.script || synthlib_update_has_place(name));
+}
+
 int ci_model_missing(void) {
     int n = 0;
 
     for (int i = 0; i < gRowCount; i++) {
-        n += (gRows[i].state == eCiNotInstalled) ? 1 : 0;
+        n += is_missing(&gRows[i]) ? 1 : 0;
     }
 
     return n;
@@ -793,7 +805,7 @@ int ci_model_missing(void) {
 
 void ci_model_install_missing(void) {
     for (int i = 0; i < gRowCount; i++) {
-        if (gRows[i].state == eCiNotInstalled) {
+        if (is_missing(&gRows[i])) {
             add_to_job(i, false);
         }
     }
@@ -817,10 +829,13 @@ void ci_model_tick(void) {
 
     if (jobDone) {
         if (gJobOk && !gJobs[0].remove) {      // SynthLib's names every file
-            char text[256];
+            const char * first = gJobs[0].bundles[0];
+            char         text[256];
 
             snprintf(text, sizeof(text), "Installed %s.%s", gJobs[0].label,
-                     (strstr(gJobs[0].bundles[0], CI_APP) != NULL) ? "" : " Restart your DAW, or rescan its plug-ins, to use what is new.");
+                     (strstr(first, CI_APP) != NULL) ? ""
+                     : (strstr(first, SYNTHLIB_LIVE_SCRIPT) != NULL) ? " Restart Live. The first time, choose it as a Control Surface in Live's settings."
+                     : " Restart your DAW, or rescan its plug-ins, to use what is new.");
             say(false, text);
         } else {
             say(!gJobOk, gJobMessage);
@@ -880,7 +895,7 @@ void ci_model_set_format(int format, bool on) {
 bool ci_model_missing_format(int row) {
     const tCiRow * r = &gRows[row];
 
-    return !r->item.app && (r->latest[0] != '\0') && (r->state != eCiNotInstalled) && ((!r->has[0] && ci_model_format(0)) || (!r->has[1] && ci_model_format(1)));
+    return in_formats(&r->item) && (r->latest[0] != '\0') && (r->state != eCiNotInstalled) && ((!r->has[0] && ci_model_format(0)) || (!r->has[1] && ci_model_format(1)));
 }
 
 const char * ci_model_message(bool * bad) {

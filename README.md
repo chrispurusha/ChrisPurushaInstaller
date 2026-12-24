@@ -12,6 +12,7 @@ One application that installs, updates and removes my plug-ins and applications,
 - Installs plug-ins as VST3, Audio Unit or both, as chosen at the top of the window. On Windows they are VST3s.
 - Checks every download against the checksum GitHub publishes for it, and installs nothing that does not match.
 - Clears macOS's quarantine on what it installs, so only the installer itself has to be unlocked.
+- Puts scripts for Ableton Live, such as SetPad, in Live's User Library, wherever its settings say that is.
 - Remove moves to the Trash, or the Recycle Bin. Settings and presets are left where they are.
 
 It downloads only from the releases of `github.com/chrispurusha`, and sends nothing but the requests for them.

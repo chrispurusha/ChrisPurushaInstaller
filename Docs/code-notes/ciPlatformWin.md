@@ -2,7 +2,7 @@
 
 ## 1. The names in a zip
 The last 64 KB of the release's zip, by a range request to the download, which does not count against GitHub's hourly
-allowance. The list of files is at a zip's end. Only the names at the top of its `x64` and `arm64` folders are wanted.
+allowance. The list of files is at a zip's end. Only the names at the top of its `x64` and `arm64` folders are wanted, and any other folder at its own top, as a Live script.
 
 ## 2. The version of a file
 The Windows builds have no version resource, but each holds its version as text: `V1.2.0` in an application, `1.2.0` in a

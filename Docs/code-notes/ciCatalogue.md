@@ -12,4 +12,9 @@ the catalogue's.
 
 ## 3. installer.txt
 A repository's own word replaces the catalogue's for that repository only: the repository is taken from where the file was
-fetched, never from the file.
+fetched, never from the file. The file is read again at the release's tag, and where the release has none (it is older than the
+file, or could not be read) the catalogue's own entry stands: what only the main branch names is not in the download.
+
+## 4. Order
+The scan takes the repositories in GitHub's order, last pushed first, so the list is put back in the catalogue's: by group,
+then by repository, then as each file has them. New groups and repositories go last.

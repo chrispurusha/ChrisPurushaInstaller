@@ -30,7 +30,8 @@ AllAlike release that first lists it**. Each is a separate item, though they sha
 `installer.txt` holds that `list` line and an `app` line for each Alike that is an application too, so plug-in and application
 are separate items.
 
-The file is read again at the release's tag, so what is on the main branch but not released yet is not offered. A file
+The file is read again at the release's tag, so what is on the main branch but not released yet is not offered. A release from before the file existed gets what the
+catalogue says of the repository, or nothing. A file
 speaks only for its own repository.
 
 `Resources/catalogue.txt` holds the products there were when the installer was written, for when a repository's own file cannot

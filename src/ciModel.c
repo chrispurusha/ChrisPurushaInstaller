@@ -73,6 +73,7 @@ static const char *const kFormats[2] = {".vst3", ".component"};
 static const char *const kPrefs[2]   = {"installVst3", "installAudioUnit"};
 
 static tCiCatalogue      gCatalogue;
+static tCiCatalogue      gWritten;          // the catalogue before any installer.txt
 static tSourceRelease    gReleases[CI_MAX_SOURCES];
 static tCiRow            gRows[CI_MAX_ITEMS];
 static int               gRowCount;
@@ -326,6 +327,7 @@ static void finish_check(void) {
         cache_set_string("checked", text);
     }
     gStep   = eStepIdle;
+    ci_catalogue_order_as(&gCatalogue, &gWritten);
     make_rows();
     updates = ci_model_updates();
 
@@ -427,8 +429,9 @@ static void step(void) {
             say(true, "The list of products could not be read.");
             return;
         }
+        gWritten = gCatalogue;
         memset(gReleases, 0, sizeof(gReleases));
-        gStep = eStepScan;
+        gStep    = eStepScan;
 
         if (gRemembered) {
             free(gText);
@@ -477,10 +480,10 @@ static void step(void) {
     }
 
     if (gStep == eStepOwnFile) {
-        if (gText != NULL) {
-            (void)ci_catalogue_take_repo(&gCatalogue, source.repo, gText);
-            source = gCatalogue.sources[gSource];
+        if ((gText == NULL) || !ci_catalogue_take_repo(&gCatalogue, source.repo, gText)) {
+            ci_catalogue_restore_repo(&gCatalogue, &gWritten, source.repo);
         }
+        source = gCatalogue.sources[gSource];
     }
 
     if (gStep != eStepList) {

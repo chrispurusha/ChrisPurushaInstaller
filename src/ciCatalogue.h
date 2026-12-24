@@ -52,7 +52,9 @@ typedef struct {
 
 // Each leaves the catalogue as it was and returns false when the text holds nothing of use
 bool ci_catalogue_parse(tCiCatalogue * c, const char * text);
-bool ci_catalogue_take_repo(tCiCatalogue * c, const char * repo, const char * text);           // notes §3
-bool ci_catalogue_take_list(tCiCatalogue * c, const tCiSource * source, const char * text);    // notes §2
+bool ci_catalogue_take_repo(tCiCatalogue * c, const char * repo, const char * text);            // notes §3
+void ci_catalogue_restore_repo(tCiCatalogue * c, const tCiCatalogue * from, const char * repo); // notes §3
+void ci_catalogue_order_as(tCiCatalogue * c, const tCiCatalogue * from);                        // notes §4
+bool ci_catalogue_take_list(tCiCatalogue * c, const tCiSource * source, const char * text);     // notes §2
 
 #endif // __CI_CATALOGUE_H__

@@ -193,6 +193,65 @@ bool ci_catalogue_take_repo(tCiCatalogue * c, const char * repo, const char * te
     return found > 0;
 }
 
+// notes §3 - the repository as `from` has it, which may be with nothing at all
+void ci_catalogue_restore_repo(tCiCatalogue * c, const tCiCatalogue * from, const char * repo) {
+    int         kept = 0;
+
+    for (int i = 0; i < c->itemCount; i++) {
+        if (strcmp(c->items[i].repo, repo) != 0) {
+            c->items[kept++] = c->items[i];
+        }
+    }
+
+    c->itemCount   = kept;
+
+    for (int i = 0; (i < from->itemCount) && (c->itemCount < CI_MAX_ITEMS); i++) {
+        if (strcmp(from->items[i].repo, repo) == 0) {
+            c->items[c->itemCount++] = from->items[i];
+        }
+    }
+
+    tCiSource * s    = source_for(c, repo);
+
+    if (s == NULL) {
+        return;
+    }
+    s->listFile[0] = '\0';
+    s->ownFile     = false;
+
+    for (int i = 0; i < from->sourceCount; i++) {
+        if (strcmp(from->sources[i].repo, repo) == 0) {
+            *s = from->sources[i];
+        }
+    }
+}
+
+// notes §4 - its group's place in `from`, then its repository's; what `from` does not know goes last
+static int place_of(const tCiItem * item, const tCiCatalogue * from) {
+    int group = CI_MAX_ITEMS;
+    int repo  = CI_MAX_ITEMS;
+
+    for (int i = from->itemCount - 1; i >= 0; i--) {
+        group = (strcmp(from->items[i].group, item->group) == 0) ? i : group;
+        repo  = (strcmp(from->items[i].repo, item->repo) == 0) ? i : repo;
+    }
+
+    return (group * (CI_MAX_ITEMS + 1)) + repo;
+}
+
+void ci_catalogue_order_as(tCiCatalogue * c, const tCiCatalogue * from) {
+    for (int i = 1; i < c->itemCount; i++) {
+        tCiItem item = c->items[i];
+        int     at   = i;
+
+        for ( ; (at > 0) && (place_of(&c->items[at - 1], from) > place_of(&item, from)); at--) {
+            c->items[at] = c->items[at - 1];
+        }
+
+        c->items[at] = item;
+    }
+}
+
 static const tCiItem * plugin_of(const tCiCatalogue * c, const char * repo, const char * name) {
     for (int i = 0; i < c->itemCount; i++) {
         if (!c->items[i].app && (strcmp(c->items[i].repo, repo) == 0) && (strcmp(c->items[i].name, name) == 0)) {

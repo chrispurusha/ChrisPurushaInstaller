@@ -37,7 +37,7 @@ VERSION=${INSTALLER_VERSION:-$(git -C $HERE describe --tags --always --dirty 2>/
 : ${VERSION:=0.1.0-dev}
 
 # SynthLib less its CoreMIDI, and the panel view's Windows half. SYNTHLIB_PLUGIN_BUILD: the drawing without a GLFW window
-SL_SOURCES=(${$(print -l $SL/src/*.c $SL/src/*.cpp):#*/synthlibMidi(|Ports).c} $SL/plugin/synthlibPanelViewWin.c $SL/plugin/synthlibLog.c)
+SL_SOURCES=($SL/src/*.c $SL/src/*.cpp $SL/plugin/synthlibPanelViewWin.c $SL/plugin/synthlibLog.c)
 FLAGS=(-O2 -include $WIN/winCompat.h -D_USE_MATH_DEFINES -D_WIN32_WINNT=0x0A00 -DSYNTHLIB_PLUGIN_BUILD=1 -DCI_VERSION_STRING="\"$VERSION\""
        -DSYNTHLIB_VERSION_STRING="\"$VERSION\"" -I$HERE/src -I$SL/src -I$SL/plugin -isystem $SL/ThirdParty/glfw/include
        -isystem $FT/include)

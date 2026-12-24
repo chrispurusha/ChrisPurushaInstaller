@@ -5,8 +5,10 @@ One application that installs, updates and removes my plug-ins and applications,
 
 ## What it does
 
-- Lists every plug-in and application of mine that has a release, each on its own: Install, Update or Remove just the one,
-  or a whole group with "Install all".
+- Lists everything of mine that has a release, one product to a line, with its application and its plug-in each installed,
+  updated or removed on their own. "Install all" and "Update all" take the lot.
+- Reinstall downloads a release again and puts it in place of what is there.
+- Looks for its own updates at each check, and installs them from the button at the top.
 - Installs plug-ins as VST3, Audio Unit or both, as chosen at the top of the window.
 - Checks every download against the checksum GitHub publishes for it, and installs nothing that does not match.
 - Clears macOS's quarantine on what it installs, so only the installer itself has to be unlocked.
@@ -30,7 +32,8 @@ It downloads only from the releases of `github.com/chrispurusha`, and sends noth
 | a green version | installed, and the newest |
 | `1.0.0, new: 1.1.1` | Update replaces it |
 | Another build | installed, but not from a numbered release. "Update all" leaves it alone; Replace asks first |
-| Add AU, Add VST3 | installed in one format, with the other switched on as well |
+| Add AU, Add VST3 | installed in one format, with the other switched on as well: installs both |
+| Reinstall | installed, and the newest: downloads it and installs it again |
 
 An application has to be quit before it can be updated or removed. macOS asks for a password only if a folder needs it.
 GitHub answers a limited number of checks an hour, so the installer remembers the last answer for ten minutes; Check

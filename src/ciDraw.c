@@ -35,17 +35,19 @@
 #define LIST_TOP       (112.0)
 #define LIST_BOTTOM    (CI_CANVAS_H - 48.0)
 #define LIST_W         (CI_CANVAS_W - (2.0 * MARGIN) - 16.0)
-#define GROUP_H        (38.0)
-#define ROW_H          (48.0)
-#define VERSION_X      (MARGIN + 520.0)
+#define ROW_H          (54.0)
+#define PART_X         (MARGIN + 446.0)
+#define VERSION_X      (MARGIN + 500.0)
+#define VERSION_W      (150.0)
 #define BUTTON_W       (70.0)
 
 typedef enum {
     eHitCheck = 0,
     eHitUpdateAll,
+    eHitSelf,
     eHitVst3,
     eHitAudioUnit,
-    eHitGroup,
+    eHitMissing,
     eHitInstall,
     eHitRemove,
 } tHitKind;
@@ -69,103 +71,99 @@ void ci_draw_init(void) {
 
 // ---- Drawing ----------------------------------------------------------------------------------------------------
 
-static void draw_versions(const tCiRow * row, double y) {
+static void draw_version(const tCiRow * row, double y) {
     char line[160];
 
     if (row->busy != eCiIdle) {
-        simple_text(VERSION_X, y + 15.0, 12.0, 150.0, gSimpleAmber, (row->busy == eCiWorking) ? "Working..." : "Waiting");
+        simple_text(VERSION_X, y, 12.0, VERSION_W, gSimpleAmber, (row->busy == eCiWorking) ? "Working..." : "Waiting");
         return;
     }
 
     switch (row->state) {
         case eCiNotInstalled:
-            snprintf(line, sizeof(line), "%s", row->latest);
-            simple_text(VERSION_X, y + 15.0, 12.0, 150.0, gSimpleSoft, line);
-            return;
+            simple_text(VERSION_X, y, 12.0, VERSION_W, gSimpleSoft, row->latest);
+            break;
 
         case eCiUpdate:
             snprintf(line, sizeof(line), "%s, new: %s", row->installed, row->latest);
-            simple_text(VERSION_X, y + 8.0, 12.0, 150.0, gSimpleAmber, line);
+            simple_text(VERSION_X, y, 12.0, VERSION_W, gSimpleAmber, line);
             break;
 
         case eCiOwnBuild:
-            snprintf(line, sizeof(line), "Another build%s%s", (row->installed[0] != '\0') ? ": " : "", row->installed);
-            simple_text(VERSION_X, y + 8.0, 12.0, 150.0, gSimpleSoft, line);
+            simple_text(VERSION_X, y, 12.0, VERSION_W, gSimpleSoft, "Another build");
             break;
 
         default:
-            snprintf(line, sizeof(line), "%s", row->installed);
-            simple_text(VERSION_X, y + 8.0, 12.0, 150.0, gSimpleGreen, line);
+            snprintf(line, sizeof(line), "%s%s", row->installed, row->item.app ? "" : (row->has[0] && row->has[1]) ? "  VST3 + AU" : row->has[0] ? "  VST3" : "  AU");
+            simple_text(VERSION_X, y, 12.0, VERSION_W, gSimpleGreen, line);
             break;
-    }
-
-    if (!row->item.app) {
-        simple_text(VERSION_X, y + 25.0, 11.0, 150.0, gSimpleSoft, (row->has[0] && row->has[1]) ? "VST3 and Audio Unit" : row->has[0] ? "VST3" : "Audio Unit");
-    } else {
-        simple_text(VERSION_X, y + 25.0, 11.0, 150.0, gSimpleSoft, "Installed");
     }
 }
 
-static void draw_row(int index, double y) {
-    const tCiRow * row   = ci_model_row(index);
-    double         right = MARGIN + LIST_W - 10.0;
-    double         by    = y + 14.0;
+// The application's or the plug-in's line of a product's row - notes §2
+static void draw_part(int index, const char * label, double y) {
+    const tCiRow * row     = ci_model_row(index);
+    double         right   = MARGIN + LIST_W - 10.0;
+    const char *   install = "Reinstall";
+    tRgb           colour  = gSimpleButtonGrey;
 
-    render_panel_shaded(mainArea, (tRectangle){{MARGIN, y}, {LIST_W, ROW_H - 4.0}}, gSimpleRow);
-    simple_text(MARGIN + 12.0, y + 7.0, 15.0, 480.0, gSimpleWhite, row->item.name);
-    simple_text(MARGIN + 12.0, y + 26.0, 11.0, 490.0, gSimpleSoft, row->item.what);
-    draw_versions(row, y);
+    simple_text(PART_X, y + 2.0, 12.0, VERSION_X - PART_X - 6.0, gSimpleWhite, label);
+    draw_version(row, y + 2.0);
 
     if ((row->busy != eCiIdle) || ci_model_checking()) {
         return;
     }
 
     if (row->state != eCiNotInstalled) {
-        simple_button(&gWindow, eHitRemove, index, right - BUTTON_W, by, BUTTON_W - 6.0, gSimpleButtonRed, "Remove");
+        simple_button(&gWindow, eHitRemove, index, right - BUTTON_W, y, BUTTON_W - 6.0, gSimpleButtonRed, "Remove");
+    }
+
+    if (row->latest[0] == '\0') {
+        return;
     }
 
     if (row->state == eCiNotInstalled) {
-        simple_button(&gWindow, eHitInstall, index, right - BUTTON_W, by, BUTTON_W - 6.0, gSimpleButtonGreen, "Install");
+        install = "Install";
+        colour  = gSimpleButtonGreen;
     } else if (row->state == eCiUpdate) {
-        simple_button(&gWindow, eHitInstall, index, right - (2.0 * BUTTON_W), by, BUTTON_W - 6.0, gSimpleButtonAmber, "Update");
-    } else if ((row->state == eCiOwnBuild) && (row->latest[0] != '\0')) {
-        simple_button(&gWindow, eHitInstall, index, right - (2.0 * BUTTON_W), by, BUTTON_W - 6.0, gSimpleButtonGrey, "Replace");
+        install = "Update";
+        colour  = gSimpleButtonAmber;
+    } else if (row->state == eCiOwnBuild) {
+        install = "Replace";
     } else if (ci_model_missing_format(index)) {
-        simple_button(&gWindow, eHitInstall, index, right - (2.0 * BUTTON_W), by, BUTTON_W - 6.0, gSimpleButtonGreen, row->has[0] ? "Add AU" : "Add VST3");
+        install = row->has[0] ? "Add AU" : "Add VST3";
+        colour  = gSimpleButtonGreen;
     }
+    simple_button(&gWindow, eHitInstall, index, right - (2.0 * BUTTON_W), y, BUTTON_W - 6.0, colour, install);
 }
 
-static void draw_group(int first, double y) {
-    const char * group   = ci_model_row(first)->item.group;
-    int          missing = ci_model_group_missing(group);
-    char         label[32];
+static void draw_product(const tCiProduct * product, double y) {
+    const tCiItem * app  = (product->app >= 0) ? &ci_model_row(product->app)->item : NULL;
+    const tCiItem * item = (product->plugin >= 0) ? &ci_model_row(product->plugin)->item : app;
+    size_t          n    = strlen(item->name);
+    double          at   = y + ((product->app >= 0) && (product->plugin >= 0) ? 5.0 : 16.0);
 
-    simple_text(MARGIN + 2.0, y + 14.0, 14.0, 400.0, gSimpleSoft, group);
+    render_panel_shaded(mainArea, (tRectangle){{MARGIN, y}, {LIST_W, ROW_H - 4.0}}, gSimpleRow);
+    simple_text(MARGIN + 12.0, y + 9.0, 15.0, 400.0, gSimpleWhite, item->name);
+    simple_text(MARGIN + 12.0, y + 29.0, 11.0, 426.0, gSimpleSoft, item->what);
 
-    if ((missing > 1) && !ci_model_checking() && !ci_model_busy()) {
-        snprintf(label, sizeof(label), "Install all %d", missing);
-        simple_button(&gWindow, eHitGroup, first, MARGIN + LIST_W - 116.0, y + 12.0, 100.0, gSimpleButtonGrey, label);
+    if (app != NULL) {
+        draw_part(product->app, (app->name[n] == ' ') ? &app->name[n + 1] : "App", at);
+        at += 22.0;
     }
-}
 
-static bool starts_group(int row) {
-    return (row == 0) || (strcmp(ci_model_row(row)->item.group, ci_model_row(row - 1)->item.group) != 0);
+    if (product->plugin >= 0) {
+        draw_part(product->plugin, "Plug-in", at);
+    }
 }
 
 static void draw_list(void) {
     double first = simple_list_begin(&gWindow, 0);
     double y     = first;
 
-    for (int i = 0; i < ci_model_rows(); i++) {
-        if (starts_group(i)) {
-            if (simple_list_shows(&gWindow, y, GROUP_H)) {
-                draw_group(i, y);
-            }
-            y += GROUP_H;
-        }
-
+    for (int i = 0; i < ci_model_products(); i++) {
         if (simple_list_shows(&gWindow, y, ROW_H)) {
-            draw_row(i, y);
+            draw_product(ci_model_product(i), y);
         }
         y += ROW_H;
     }
@@ -174,11 +172,17 @@ static void draw_list(void) {
 }
 
 static void draw_header(void) {
-    char label[32];
+    char label[64];
     int  updates = ci_model_updates();
+    int  missing = ci_model_missing();
     bool idle    = !ci_model_checking() && !ci_model_busy();
 
     simple_text(MARGIN, 18.0, 22.0, 500.0, gSimpleWhite, "Chris Purusha's plug-ins and applications");
+
+    if (idle && (ci_model_newer_self()[0] != '\0')) {
+        snprintf(label, sizeof(label), "Update Installer to %s", ci_model_newer_self());
+        simple_button(&gWindow, eHitSelf, 0, CI_CANVAS_W - MARGIN - 200.0, 22.0, 190.0, gSimpleButtonAmber, label);
+    }
     simple_text(MARGIN, 74.0, 12.0, 120.0, gSimpleSoft, "Install plug-ins as");
     simple_button(&gWindow, eHitVst3, 0, 138.0, 71.0, 60.0, ci_model_format(0) ? gSimpleButtonGreen : gSimpleButtonGrey, "VST3");
     simple_button(&gWindow, eHitAudioUnit, 0, 208.0, 71.0, 80.0, ci_model_format(1) ? gSimpleButtonGreen : gSimpleButtonGrey, "Audio Unit");
@@ -190,6 +194,11 @@ static void draw_header(void) {
     if (idle && (updates > 0)) {
         snprintf(label, sizeof(label), "Update all %d", updates);
         simple_button(&gWindow, eHitUpdateAll, 0, CI_CANVAS_W - MARGIN - 230.0, 71.0, 110.0, gSimpleButtonAmber, label);
+    }
+
+    if (idle && (missing > 1)) {
+        snprintf(label, sizeof(label), "Install all %d", missing);
+        simple_button(&gWindow, eHitMissing, 0, CI_CANVAS_W - MARGIN - 350.0, 71.0, 110.0, gSimpleButtonGrey, label);
     }
 }
 
@@ -289,8 +298,12 @@ static void press_hit(const tSimpleHit * hit) {
             break;
         }
 
-        case eHitGroup:
-            ci_model_install_group(ci_model_row(hit->row)->item.group);
+        case eHitSelf:
+            synthlib_update_check_now();
+            break;
+
+        case eHitMissing:
+            ci_model_install_missing();
             break;
 
         default:

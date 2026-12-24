@@ -31,7 +31,6 @@
 typedef struct {
     char repo[48];
     char name[48];
-    char group[48];
     char what[320];
     bool app;            // <name>.app; otherwise <name>.vst3 and <name>.component
 } tCiItem;
@@ -39,7 +38,6 @@ typedef struct {
 typedef struct {
     char repo[48];
     char listFile[48];   // "" when its items are the catalogue's
-    char listGroup[48];
     bool ownFile;        // it has an installer.txt, notes §3
 } tCiSource;
 

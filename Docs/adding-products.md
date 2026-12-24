@@ -11,8 +11,9 @@ asks each for a file named `installer.txt`. Private repositories are not in that
    plugin|MySynth|Instruments and effects|One line on what it is.
    ```
 
-   `app` is `My Editor.app`; `plugin` is `MySynth.vst3` and `MySynth.component`. The third field is the group it is shown in:
-   `Applications`, `Instruments and effects`, `Studio tools`, or a new one.
+   `app` is `My Editor.app`; `plugin` is `MySynth.vst3` and `MySynth.component`. An application and a plug-in of the same name share a line in
+   the list, and so does an application named after the plug-in with a word added (`GenBridge Monitor`), which that word then
+   labels. The third field is a kind, for whoever reads the file; it is not shown.
 
 2. **A release** tagged `V1.2.3` or `V1.2.3-beta.4`, with one `.dmg` holding those bundles at its top level. The projects'
    `do-release` scripts make exactly that.
@@ -26,9 +27,9 @@ list|products.txt|Instruments and effects
 ```
 
 with one `name|what it is` a line. AllAlike's `products.txt` is read this way already, so **a new Alike appears with the
-AllAlike release that first lists it**. Each is a separate item, though they share a download. AllAlike's
-`installer.txt` holds that `list` line and an `app` line for each Alike that is an application too, so plug-in and application
-are separate items.
+AllAlike release that first lists it**. Each has a line of its own, though they share a download. AllAlike's
+`installer.txt` holds that `list` line and an `app` line for each Alike that is an application too, which joins the
+plug-in's line.
 
 The file is read again at the release's tag, so what is on the main branch but not released yet is not offered. A release from before the file existed gets what the
 catalogue says of the repository, or nothing. A file

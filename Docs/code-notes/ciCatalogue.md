@@ -16,5 +16,5 @@ fetched, never from the file. The file is read again at the release's tag, and w
 file, or could not be read) the catalogue's own entry stands: what only the main branch names is not in the download.
 
 ## 4. Order
-The scan takes the repositories in GitHub's order, last pushed first, so the list is put back in the catalogue's: by group,
-then by repository, then as each file has them. New groups and repositories go last.
+The scan takes the repositories in GitHub's order, last pushed first, so the list is put back in the catalogue's: by
+repository, then as each file has them. New repositories go last.

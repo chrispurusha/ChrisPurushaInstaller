@@ -30,10 +30,12 @@
 #define APP_REPO    CI_OWNER "/" APP_NAME
 
 static const char *const kHelp =
-    "Install puts the newest release of a plug-in or application on this Mac. Update replaces an older one, and Remove moves it to the Trash.\n\n"
+    "Each product has a line for its application and one for its plug-in, as far as it has them. Install puts the newest release on this Mac, Update replaces an older one, and Remove moves it to the Trash.\n\n"
+    "Reinstall downloads the release again and puts it in place of the copy that is there, if something has gone wrong with it.\n\n"
     "Plug-ins are installed as VST3, Audio Unit or both: choose at the top. Restart your DAW, or have it rescan its plug-ins, to see them.\n\n"
     "Everything comes from Chris Purusha's own releases on GitHub, and is checked against the checksum published there before it is installed.\n\n"
     "\"Another build\" is a copy whose version is not a release's number. Update All leaves those alone.\n\n"
+    "The installer looks for its own updates too: a button at the top says when there is one.\n\n"
     "macOS asks for your password only when a folder needs it.";
 
 static const tSynthLibPanel   gPanel = {

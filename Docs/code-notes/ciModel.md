@@ -18,9 +18,19 @@ had, what is installed is still listed so that it can be removed.
 
 ## 3. Jobs
 One install job for each release, so sixteen plug-ins from one `.dmg` are one download and at most one password. Installing
-takes the formats switched on; updating takes the formats already there. Nothing is replaced or removed while the
+takes the formats switched on and those already there, whether or not they are current. Reinstall empties the folder of kept
+downloads first, so it really is fetched again. Nothing is replaced or removed while the
 application itself is running, and quitting waits for a job to end.
 
 ## 4. The scan
 See `Docs/adding-products.md`. `raw.githubusercontent.com` answers at `HEAD`, whatever the default branch is called, and may be
 five minutes behind a push.
+
+## 5. Products
+A row is one thing to install, an application or a plug-in; a product is the line of the window that holds one of each. They
+belong together when they are of one repository and the application's name is the plug-in's, or starts with it and a space.
+
+## 6. The installer itself
+Its own releases are the last thing a check asks for, one more request. The button leads to SynthLib's own update, the same as
+the menu item's, which asks, installs and starts the new one. A build that is not a release has no number to compare, so it
+shows no button.

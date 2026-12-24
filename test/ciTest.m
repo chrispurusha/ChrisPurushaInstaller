@@ -19,7 +19,7 @@
 
 // ./do-test runs it with SYNTHLIB_UPDATE_ROOT set, so nothing outside that folder is touched. Docs/code-notes/ciTest.md
 //
-//   ciTest <command>...     list, install:<name>[.app], remove:<name>[.app], updateall, vst3:0|1, au:0|1
+//   ciTest <command>...     list, products, self, install:<name>[.app], remove:<name>[.app], updateall, vst3:0|1, au:0|1
 
 #import <Foundation/Foundation.h>
 
@@ -103,6 +103,22 @@ int main(int argc, char ** argv) {
 
                     printf("  %-20s %s latest %-14s installed %-22s %-9s %d%d\n", r->item.name, r->item.app ? "app   " : "plugin", r->latest,
                            r->installed, kStates[r->state], r->has[0], r->has[1]);
+                }
+
+                continue;
+            }
+
+            if (strcmp(arg, "self") == 0) {
+                printf("  installer: %s\n", ci_model_newer_self());
+                continue;
+            }
+
+            if (strcmp(arg, "products") == 0) {
+                for (int i = 0; i < ci_model_products(); i++) {
+                    const tCiProduct * p = ci_model_product(i);
+
+                    printf("  app: %-20s plug-in: %s\n", (p->app >= 0) ? ci_model_row(p->app)->item.name : "-",
+                           (p->plugin >= 0) ? ci_model_row(p->plugin)->item.name : "-");
                 }
 
                 continue;

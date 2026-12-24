@@ -1,6 +1,7 @@
 # What the installer offers: Chris Purusha's public plug-ins and applications. Only public repositories belong here.
 #
 #   item|repository|app or plugin|name|group|what it is
+#   (the group is not shown: an application joins the line of the plug-in it is named after)
 #   list|repository|file|group          one plug-in a line in the release's own file ("name|what it is"), which then
 #                                       replaces this repository's items; they stand in for a release without the file
 #
@@ -8,11 +9,6 @@
 # The newest copy of this file is read from the repository's main branch; the one built in is used when it cannot be.
 
 item|G2Alike|app|G2Alike|Applications|Editor for the Nord Modular G2, which also plays its patches itself.
-item|SynthPatchLibEdit|app|SynthPatchLibEdit|Applications|Editor and librarian for hardware synthesizers: Korg Z1, Moog Voyager and others.
-item|Osmoser|app|Osmoser|Applications|Editor and librarian for the Expressive E Osmose. Early.
-item|EmuUtility|app|EmuUtility|Applications|Utility for E-mu samplers. Work in progress.
-item|GenBridge|app|GenBridge Monitor|Applications|Routes an audio input to an output with as little delay as the two devices allow.
-
 item|G2Alike|plugin|G2Alike|Instruments and effects|Plays Nord Modular G2 patches and performances, with the editor inside.
 list|AllAlike|products.txt|Instruments and effects
 item|AllAlike|plugin|Pulse2Alike|Instruments and effects|A synthesizer inspired by the Waldorf Pulse 2.
@@ -29,7 +25,10 @@ item|AllAlike|plugin|808Alike|Instruments and effects|A drum machine inspired by
 item|AllAlike|plugin|909Alike|Instruments and effects|A drum machine inspired by the Roland TR-909, simulated from its circuits. Alpha.
 item|AllAlike|plugin|303Alike|Instruments and effects|A bass line inspired by the Roland TB-303, simulated from its circuits. Alpha.
 item|AllAlike|plugin|101Alike|Instruments and effects|A synthesizer inspired by the Roland SH-101, simulated from its circuits. Alpha.
-
+item|SynthPatchLibEdit|app|SynthPatchLibEdit|Applications|Editor and librarian for hardware synthesizers: Korg Z1, Moog Voyager and others.
+item|Osmoser|app|Osmoser|Applications|Editor and librarian for the Expressive E Osmose. Early.
+item|EmuUtility|app|EmuUtility|Applications|Utility for E-mu samplers. Work in progress.
+item|GenBridge|app|GenBridge Monitor|Applications|Routes an audio input to an output with as little delay as the two devices allow.
 item|GenBridge|plugin|GenBridge|Studio tools|Brings a second audio device into your DAW without an aggregate device. Beta.
 item|MidiSyncTool|plugin|MidiSyncTool|Studio tools|Sends, measures and corrects MIDI clock. Beta.
 item|MidiSeqTool|plugin|MidiSeqTool|Studio tools|Learns a MIDI part and plays it back with changes.

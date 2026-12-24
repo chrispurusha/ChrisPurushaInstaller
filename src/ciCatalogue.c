@@ -94,7 +94,7 @@ static tCiSource * source_for(tCiCatalogue * c, const char * repo) {
     return s;
 }
 
-static bool add_item(tCiCatalogue * c, const char * repo, bool app, const char * name, const char * group, const char * what) {
+static bool add_item(tCiCatalogue * c, const char * repo, bool app, const char * name, const char * what) {
     if (!safe_name(name) || (c->itemCount >= CI_MAX_ITEMS)) {
         return false;
     }
@@ -103,7 +103,6 @@ static bool add_item(tCiCatalogue * c, const char * repo, bool app, const char *
     memset(item, 0, sizeof(*item));
     snprintf(item->repo, sizeof(item->repo), "%s", repo);
     snprintf(item->name, sizeof(item->name), "%s", name);
-    copy_text(item->group, sizeof(item->group), group);
     copy_text(item->what, sizeof(item->what), what);
     item->app = app;
     return true;
@@ -127,13 +126,12 @@ bool ci_catalogue_parse(tCiCatalogue * c, const char * text) {
         }
 
         if ((n == 6) && (strcmp(f[0], "item") == 0) && (source_for(fresh, f[1]) != NULL)) {
-            (void)add_item(fresh, f[1], strcmp(f[2], "app") == 0, f[3], f[4], f[5]);
+            (void)add_item(fresh, f[1], strcmp(f[2], "app") == 0, f[3], f[5]);
         } else if ((n == 4) && (strcmp(f[0], "list") == 0) && safe_name(f[2])) {
             tCiSource * s = source_for(fresh, f[1]);
 
             if (s != NULL) {
                 snprintf(s->listFile, sizeof(s->listFile), "%s", f[2]);
-                copy_text(s->listGroup, sizeof(s->listGroup), f[3]);
             }
         }
     }
@@ -178,10 +176,9 @@ bool ci_catalogue_take_repo(tCiCatalogue * c, const char * repo, const char * te
         bool app = (strcmp(f[0], "app") == 0);
 
         if ((n == 4) && (app || (strcmp(f[0], "plugin") == 0))) {
-            found += add_item(fresh, repo, app, f[1], f[2], f[3]) ? 1 : 0;
+            found += add_item(fresh, repo, app, f[1], f[3]) ? 1 : 0;
         } else if ((n == 3) && (strcmp(f[0], "list") == 0) && safe_name(f[1])) {
             snprintf(s->listFile, sizeof(s->listFile), "%s", f[1]);
-            copy_text(s->listGroup, sizeof(s->listGroup), f[2]);
             found++;
         }
     }
@@ -226,17 +223,15 @@ void ci_catalogue_restore_repo(tCiCatalogue * c, const tCiCatalogue * from, cons
     }
 }
 
-// notes §4 - its group's place in `from`, then its repository's; what `from` does not know goes last
+// notes §4 - its repository's place in `from`; one that `from` does not know goes last
 static int place_of(const tCiItem * item, const tCiCatalogue * from) {
-    int group = CI_MAX_ITEMS;
-    int repo  = CI_MAX_ITEMS;
-
-    for (int i = from->itemCount - 1; i >= 0; i--) {
-        group = (strcmp(from->items[i].group, item->group) == 0) ? i : group;
-        repo  = (strcmp(from->items[i].repo, item->repo) == 0) ? i : repo;
+    for (int i = 0; i < from->itemCount; i++) {
+        if (strcmp(from->items[i].repo, item->repo) == 0) {
+            return i;
+        }
     }
 
-    return (group * (CI_MAX_ITEMS + 1)) + repo;
+    return CI_MAX_ITEMS;
 }
 
 void ci_catalogue_order_as(tCiCatalogue * c, const tCiCatalogue * from) {
@@ -268,7 +263,6 @@ bool ci_catalogue_take_list(tCiCatalogue * c, const tCiSource * source, const ch
     char           line[MAX_LINE];
     char *         f[MAX_FIELDS];
     char           repo[sizeof(source->repo)];
-    char           group[sizeof(source->listGroup)];
     bool           listed = false;
     int            added  = 0;
 
@@ -276,7 +270,6 @@ bool ci_catalogue_take_list(tCiCatalogue * c, const tCiSource * source, const ch
         return false;
     }
     snprintf(repo, sizeof(repo), "%s", source->repo);
-    snprintf(group, sizeof(group), "%s", source->listGroup);
     memcpy(fresh->sources, c->sources, sizeof(fresh->sources));
     fresh->sourceCount = c->sourceCount;
 
@@ -291,7 +284,7 @@ bool ci_catalogue_take_list(tCiCatalogue * c, const tCiSource * source, const ch
                 if ((line[0] != '#') && (split(line, f, 2) == 2)) {
                     const tCiItem * known = plugin_of(c, repo, f[0]);    // the catalogue's own words are shorter
 
-                    added += add_item(fresh, repo, false, f[0], group, (known != NULL) ? known->what : f[1]) ? 1 : 0;
+                    added += add_item(fresh, repo, false, f[0], (known != NULL) ? known->what : f[1]) ? 1 : 0;
                 }
             }
         }

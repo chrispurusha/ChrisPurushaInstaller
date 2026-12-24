@@ -48,22 +48,31 @@ typedef struct {
     tCiBusy  busy;
 } tCiRow;
 
+// What the window shows on one line: rows, or -1. notes §5
+typedef struct {
+    int app;
+    int plugin;
+} tCiProduct;
+
 // All on the main thread
 void ci_model_start(bool ask);               // reads the catalogue and GitHub; ask: even if it did so minutes ago
 void ci_model_tick(void);                    // often: takes in what came back
 bool ci_model_checking(void);
 int ci_model_rows(void);                     // what has a release, or is installed
 const tCiRow * ci_model_row(int row);
+int ci_model_products(void);
+const tCiProduct * ci_model_product(int product);
 bool ci_model_format(int format);            // 0 VST3, 1 Audio Unit: installed when a plug-in is
 void ci_model_set_format(int format, bool on);
 
 bool ci_model_missing_format(int row);       // a plug-in installed without a format that is switched on
-void ci_model_install(int row);              // installs, updates, replaces, or adds the missing format
+void ci_model_install(int row);              // downloads and installs, whatever is there already: notes §3
 void ci_model_remove(int row);
 int ci_model_updates(void);
 void ci_model_update_all(void);
-int ci_model_group_missing(const char * group);
-void ci_model_install_group(const char * group);
+const char * ci_model_newer_self(void);     // this application's newer release, or "": notes §6
+int ci_model_missing(void);
+void ci_model_install_missing(void);
 
 bool ci_model_busy(void);
 const char * ci_model_message(bool * bad);   // the last thing to say

@@ -15,12 +15,13 @@ products use to update themselves.
 
 ## Decisions
 
-- **Per product, both formats together.** A row is a plug-in; the two switches choose its formats.
+- **Per product, both formats together.** The two switches at the top choose the formats.
+- **One line for a product**, with its application and its plug-in on it, each installed by itself. No sections.
 - **System-wide folders** for new installs, as the `do-plugin` scripts use, so a DAW never lists two copies. An installed
   copy is replaced where it is.
 - **No receipts.** Every release carries its version in its `Info.plist`, so what is installed is read from the disk.
 - **Remove means the Trash**, and never settings or presets.
-- **It updates itself** as every SynthLib product does.
+- **It updates itself** as every SynthLib product does, and also looks at each check, for the button at the top.
 
 ## Later
 

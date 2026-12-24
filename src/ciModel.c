@@ -53,6 +53,7 @@ typedef struct {
 
 typedef struct {
     bool remove;
+    bool again;          // what is installed already: fetched anew, notes §3
     int  source;
     char bundles[SYNTHLIB_INSTALL_MAX][64];
     int  count;
@@ -67,6 +68,7 @@ typedef enum {
     eStepReleases,
     eStepOwnFile,
     eStepList,
+    eStepSelf,
 } tStep;
 
 static const char *const kFormats[2] = {".vst3", ".component"};
@@ -75,8 +77,11 @@ static const char *const kPrefs[2]   = {"installVst3", "installAudioUnit"};
 static tCiCatalogue      gCatalogue;
 static tCiCatalogue      gWritten;          // the catalogue before any installer.txt
 static tSourceRelease    gReleases[CI_MAX_SOURCES];
+static tSourceRelease    gSelf;
 static tCiRow            gRows[CI_MAX_ITEMS];
 static int               gRowCount;
+static tCiProduct        gProducts[CI_MAX_ITEMS];
+static int               gProductCount;
 static bool              gFormat[2]  = {true, true};
 static bool              gPrefsRead;
 static tStep             gStep;
@@ -188,22 +193,47 @@ static void make_row(const tCiItem * item) {
     }
 }
 
-// A group's items together, wherever they were listed
-static void make_rows(void) {
-    gRowCount = 0;
+// notes §5 - "GenBridge Monitor" is GenBridge's application
+static bool same_product(const tCiItem * app, const tCiItem * plugin) {
+    size_t n = strlen(plugin->name);
 
-    for (int i = 0; i < gCatalogue.itemCount; i++) {
-        const char * group = gCatalogue.items[i].group;
-        int          first = 0;
+    return app->app && !plugin->app && (strcmp(app->repo, plugin->repo) == 0) && (strncmp(app->name, plugin->name, n) == 0)
+           && ((app->name[n] == '\0') || (app->name[n] == ' '));
+}
 
-        while (strcmp(gCatalogue.items[first].group, group) != 0) {
-            first++;
+static void place_row(int r) {
+    const tCiItem * item = &gRows[r].item;
+
+    for (int p = 0; p < gProductCount; p++) {
+        tCiProduct * product = &gProducts[p];
+
+        if (item->app && (product->app < 0) && same_product(item, &gRows[product->plugin].item)) {
+            product->app = r;
+            return;
         }
 
-        for (int k = i; (first == i) && (k < gCatalogue.itemCount); k++) {
-            if (strcmp(gCatalogue.items[k].group, group) == 0) {
-                make_row(&gCatalogue.items[k]);
-            }
+        if (!item->app && (product->plugin < 0) && same_product(&gRows[product->app].item, item)) {
+            product->plugin = r;
+            return;
+        }
+    }
+
+    gProducts[gProductCount++] = (tCiProduct){
+        item->app ? r : -1, item->app ? -1 : r
+    };
+}
+
+static void make_rows(void) {
+    gRowCount     = 0;
+    gProductCount = 0;
+
+    for (int i = 0; i < gCatalogue.itemCount; i++) {
+        int before = gRowCount;
+
+        make_row(&gCatalogue.items[i]);
+
+        if (gRowCount > before) {
+            place_row(before);
         }
     }
 }
@@ -350,18 +380,15 @@ static void answer_later(void) {
 
 static void ask_for_source(void) {
     char repo[128];
+    bool self = (gSource >= gCatalogue.sourceCount);
 
-    if (gSource >= gCatalogue.sourceCount) {
-        finish_check();
-        return;
-    }
-    gStep = eStepReleases;
+    gStep = self ? eStepSelf : eStepReleases;
 
     if (gRemembered) {
         answer_later();
         return;
     }
-    snprintf(repo, sizeof(repo), CI_OWNER "/%s", gCatalogue.sources[gSource].repo);
+    snprintf(repo, sizeof(repo), CI_OWNER "/%s", self ? SELF : gCatalogue.sources[gSource].repo);
     synthlib_update_fetch(repo, gUserAgent, releases_done);
 }
 
@@ -455,6 +482,17 @@ static void step(void) {
         }
         gRepo++;
         scan_repo();
+        return;
+    }
+
+    if (gStep == eStepSelf) {
+        if (gRemembered || (gError[0] != '\0')) {
+            (void)recall(SELF, &gSelf);
+        } else {
+            choose_release(&gSelf, SELF);
+            remember(SELF, &gSelf);
+        }
+        finish_check();
         return;
     }
     tCiSource source = gCatalogue.sources[gSource];
@@ -593,6 +631,9 @@ static void run_next_job(void) {
     } else {
         char             repo[128];
 
+        if (job->again) {
+            ci_clear_cache();
+        }
         snprintf(repo, sizeof(repo), CI_OWNER "/%s", gCatalogue.sources[job->source].repo);
 
         tSynthLibInstall what = {
@@ -628,15 +669,7 @@ static bool wanted(const tCiRow * row, int format, bool remove) {
     if (remove) {
         return row->has[format];
     }
-
-    if (row->item.app) {
-        return true;
-    }
-
-    if (row->has[format]) {
-        return row->state != eCiCurrent;
-    }
-    return ci_model_format(format);
+    return row->item.app || row->has[format] || ci_model_format(format);
 }
 
 static void add_to_job(int r, bool remove) {
@@ -647,8 +680,8 @@ static void add_to_job(int r, bool remove) {
     if ((source < 0) || (row->busy != eCiIdle) || (gStep != eStepIdle) || (!remove && !gReleases[source].ok)) {
         return;
     }
-    take[0] = wanted(row, 0, remove);
-    take[1] = !row->item.app && wanted(row, 1, remove);
+    take[0]     = wanted(row, 0, remove);
+    take[1]     = !row->item.app && wanted(row, 1, remove);
 
     if (!take[0] && !take[1]) {
         say(true, "Switch on VST3 or Audio Unit first.");
@@ -659,6 +692,7 @@ static void add_to_job(int r, bool remove) {
     if (job == NULL) {
         return;
     }
+    job->again |= !remove && (row->state == eCiCurrent);
 
     for (int f = 0; f < 2; f++) {
         if (take[f] && (job->count < SYNTHLIB_INSTALL_MAX)) {
@@ -700,19 +734,32 @@ void ci_model_update_all(void) {
     }
 }
 
-int ci_model_group_missing(const char * group) {
+const char * ci_model_newer_self(void) {
+    tSynthLibVersion latest = {0}, own = {0};
+
+    if (!gSelf.ok || !synthlib_version_parse(gSelf.version, &latest) || !synthlib_version_parse(CI_VERSION_STRING, &own)) {
+        return "";
+    }
+
+    if (synthlib_version_compare(&own, &latest) >= 0) {
+        return "";
+    }
+    return gSelf.version;
+}
+
+int ci_model_missing(void) {
     int n = 0;
 
     for (int i = 0; i < gRowCount; i++) {
-        n += ((gRows[i].state == eCiNotInstalled) && (strcmp(gRows[i].item.group, group) == 0)) ? 1 : 0;
+        n += (gRows[i].state == eCiNotInstalled) ? 1 : 0;
     }
 
     return n;
 }
 
-void ci_model_install_group(const char * group) {
+void ci_model_install_missing(void) {
     for (int i = 0; i < gRowCount; i++) {
-        if ((gRows[i].state == eCiNotInstalled) && (strcmp(gRows[i].item.group, group) == 0)) {
+        if (gRows[i].state == eCiNotInstalled) {
             add_to_job(i, false);
         }
     }
@@ -767,6 +814,14 @@ int ci_model_rows(void) {
 
 const tCiRow * ci_model_row(int row) {
     return &gRows[row];
+}
+
+int ci_model_products(void) {
+    return gProductCount;
+}
+
+const tCiProduct * ci_model_product(int product) {
+    return &gProducts[product];
 }
 
 bool ci_model_format(int format) {

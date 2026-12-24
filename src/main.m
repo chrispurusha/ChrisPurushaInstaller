@@ -23,6 +23,7 @@
 #include "ciModel.h"
 #include "ciPlatform.h"
 #include "prefs.h"
+#include "synthlibGlobals.h"
 #include "synthlibPanelView.h"
 #include "synthlibUpdate.h"
 
@@ -89,6 +90,10 @@ static const tSynthLibPanel   gPanel = {
                                           (void)timer;
                                           ci_model_tick();
                                           SYNTHLIB_UPDATE_TICK(APP_NAME, APP_REPO);
+
+                                          if (synthlib_quit_requested()) {   // Relaunch Now, after an update of its own
+                                              [NSApp terminate:nil];
+                                          }
                                       }];
     ci_model_start(false);
     [NSApp activateIgnoringOtherApps:YES];

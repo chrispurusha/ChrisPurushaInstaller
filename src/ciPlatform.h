@@ -24,11 +24,13 @@
 #include <stddef.h>
 
 #if defined (_WIN32)
-#define CI_FORMATS    (1)                   // VST3
+#define CI_FORMATS    (1)       // VST3
+#define CI_WHEEL      (54.0)    // a notch of the wheel is one line there: a row of the list
 #define CI_APP        ".exe"
 #define CI_BIN        "the Recycle Bin"
 #else
 #define CI_FORMATS    (2)                   // VST3, Audio Unit
+#define CI_WHEEL      (1.0)
 #define CI_APP        ".app"
 #define CI_BIN        "the Trash"
 #endif

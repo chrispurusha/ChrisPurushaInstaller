@@ -362,5 +362,5 @@ void ci_draw_pointer(double x, double y) {
 
 void ci_draw_scroll(void * user, double x, double y, double dy) {
     (void)user;
-    simple_window_scroll(&gWindow, x, y, dy);
+    simple_window_scroll(&gWindow, x, y, dy * CI_WHEEL);
 }

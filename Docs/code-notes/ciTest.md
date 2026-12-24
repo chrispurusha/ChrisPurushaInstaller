@@ -1,4 +1,6 @@
-# test/ciTest.m
+# test/ciTest.c
+
+On Windows: `tools/do-windows --test` makes `ciTest.exe`; set `SYNTHLIB_UPDATE_ROOT` and `APPDATA` to folders of its own first.
 
 `test/do-test <folder> <command>...` drives the model with no window against the real releases. `SYNTHLIB_UPDATE_ROOT`, `HOME` and
 `CFFIXED_USER_HOME` all point into the folder, so nothing of the Mac's own is touched and no password is asked for. It is built

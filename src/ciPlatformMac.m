@@ -41,6 +41,15 @@ void ci_fetch_text(const char * url, const char * userAgent, void (*done)(const 
       }] resume];
 }
 
+// A disk image cannot be read in part, and holds all that installer.txt names
+bool ci_fetch_contents(const char * url, long bytes, const char * userAgent, void (*done)(const char * text)) {
+    (void)url;
+    (void)bytes;
+    (void)userAgent;
+    (void)done;
+    return false;
+}
+
 int ci_public_repos(const char * json, const char * owner, char names[][48], int max) {
     id  list  = [NSJSONSerialization JSONObjectWithData:[NSData dataWithBytes:json length:strlen(json)] options:0 error:nil];
     int count = 0;

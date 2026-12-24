@@ -1,0 +1,28 @@
+#!/bin/zsh
+#
+# do-release-windows - builds ChrisPurushaInstaller for a Windows release, on this Mac, into
+# ChrisPurushaInstaller-<version>-windows.zip.
+#
+#   ./do-release-windows beta|patch|minor|major|final   the next version, from the newest tag
+#   ./do-release-windows 0.2.0-beta.1                   a version as given; none reuses the newest tag
+#   ./do-release-windows beta ~/tmp                     into a different directory (default: the Desktop)
+#
+# The .zip holds "Read Me First.txt", the licences and a folder for each architecture, x64 and arm64. Unsigned.
+# ./do-release runs this after the .dmg. The version, the checks and the packing are ../SynthLib/tools/release.zsh.
+
+set -e
+cd ${0:a:h}
+source ../SynthLib/tools/release.zsh
+
+release_begin ChrisPurushaInstaller "$@"
+release_build env INSTALLER_VERSION=$VERSION_CLEAN SYNTHLIB_RELEASE_BUILD=1 tools/do-windows
+VERSION_IN_EXE=$VERSION
+VERSION=$VERSION_CLEAN    # its About box says it without the V
+release_windows_exe x64 build/windows-x86_64/$PRODUCT.exe
+release_windows_exe arm64 build/windows-aarch64/$PRODUCT.exe
+VERSION=$VERSION_IN_EXE
+release_licence ../SynthLib/ThirdParty/freetype/docs/FTL.TXT "FreeType FTL.txt"
+cp LICENSE "$RELEASE_DIR/LICENSE.txt"
+release_read_me "platform/windows/Read Me First.txt"
+release_pack
+release_tag_hint

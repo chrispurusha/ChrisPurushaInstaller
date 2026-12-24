@@ -49,6 +49,9 @@ typedef struct {
     char version[64];
     char url[256];
     char sha256[65];
+    long bytes;
+    bool unknown;        // GitHub could not be asked, and never was: notes §2
+    char holds[1024];    // "|TiAlike.vst3|G2Alike.exe|", "" when not known: notes §7
 } tSourceRelease;
 
 typedef struct {
@@ -66,6 +69,7 @@ typedef enum {
     eStepScan,
     eStepScanRepo,
     eStepReleases,
+    eStepContents,
     eStepOwnFile,
     eStepList,
     eStepSelf,
@@ -118,7 +122,7 @@ static void say(bool bad, const char * text) {
 // ---- What is installed ------------------------------------------------------------------------------------------
 
 static void bundle_name(const tCiItem * item, int format, char out[64]) {
-    snprintf(out, 64, "%s%s", item->name, item->app ? ".app" : kFormats[format]);
+    snprintf(out, 64, "%s%s", item->name, item->app ? CI_APP : kFormats[format]);
 }
 
 static int source_index(const char * repo) {
@@ -140,7 +144,7 @@ static void look_at(tCiRow * row) {
     (void)synthlib_version_parse(row->latest, &latest);
     row->installed[0] = '\0';
 
-    for (int f = 0; f < (row->item.app ? 1 : 2); f++) {
+    for (int f = 0; f < (row->item.app ? 1 : CI_FORMATS); f++) {
         char name[64];
         int  copies = 0;
 
@@ -174,10 +178,19 @@ static void look_at(tCiRow * row) {
     }
 }
 
+// notes §7
+static bool in_download(const tSourceRelease * release, const tCiItem * item) {
+    char name[64], wanted[68];
+
+    bundle_name(item, 0, name);
+    snprintf(wanted, sizeof(wanted), "|%s|", name);
+    return (release->holds[0] == '\0') || (strstr(release->holds, wanted) != NULL);
+}
+
 static void make_row(const tCiItem * item) {
     int      source = source_index(item->repo);
 
-    if (source < 0) {
+    if ((source < 0) || !in_download(&gReleases[source], item)) {
         return;
     }
     tCiRow * row    = &gRows[gRowCount];
@@ -187,8 +200,8 @@ static void make_row(const tCiItem * item) {
     snprintf(row->latest, sizeof(row->latest), "%s", gReleases[source].version);
     look_at(row);
 
-    // With no release to be had, what is installed is still listed, to be removed
-    if (gReleases[source].ok || (row->state != eCiNotInstalled)) {
+    // notes §2 - nothing without a release, but what is installed is not lost from the list for want of an answer
+    if (gReleases[source].ok || (gReleases[source].unknown && (row->state != eCiNotInstalled))) {
         gRowCount++;
     }
 }
@@ -266,7 +279,7 @@ static bool has_beta(const char * repo) {
     for (int i = 0; i < gCatalogue.itemCount; i++) {
         const tCiItem * item = &gCatalogue.items[i];
 
-        for (int f = 0; (strcmp(item->repo, repo) == 0) && (f < (item->app ? 1 : 2)); f++) {
+        for (int f = 0; (strcmp(item->repo, repo) == 0) && (f < (item->app ? 1 : CI_FORMATS)); f++) {
             char             name[64], text[64];
             tSynthLibVersion v = {0};
 
@@ -315,11 +328,12 @@ static void choose_release(tSourceRelease * out, const char * repo) {
     if (chosen >= 0) {
         const char * tag = gFound[chosen].tag;
 
-        out->ok = true;
+        out->ok    = true;
         snprintf(out->tag, sizeof(out->tag), "%s", tag);
         snprintf(out->version, sizeof(out->version), "%s", ((*tag == 'V') || (*tag == 'v')) ? (tag + 1) : tag);
         snprintf(out->url, sizeof(out->url), "%s", gFound[chosen].assetUrl);
         snprintf(out->sha256, sizeof(out->sha256), "%s", gFound[chosen].assetSha256);
+        out->bytes = gFound[chosen].assetBytes;
     }
 }
 
@@ -338,12 +352,15 @@ static bool recall(const char * repo, tSourceRelease * r) {
     memset(r, 0, sizeof(*r));
 
     if (text[0] == '\0') {
+        r->unknown = true;
         return false;
     }
 
     if (sscanf(text, "%63[^|]|%255[^|]|%64s", r->tag, r->url, r->sha256) == 3) {
         r->ok = true;
         snprintf(r->version, sizeof(r->version), "%s", ((r->tag[0] == 'V') || (r->tag[0] == 'v')) ? (r->tag + 1) : r->tag);
+        snprintf(text, sizeof(text), "%s holds", repo);
+        snprintf(r->holds, sizeof(r->holds), "%s", cache_get_string(text, ""));
     }
     return true;
 }
@@ -509,7 +526,24 @@ static void step(void) {
         } else {
             choose_release(release, source.repo);
             remember(source.repo, release);
+
+            if (release->ok && ci_fetch_contents(release->url, release->bytes, gUserAgent, text_done)) {
+                gStep = eStepContents;
+                return;
+            }
         }
+    }
+
+    if (gStep == eStepContents) {      // notes §7
+        char key[64];
+
+        snprintf(gReleases[gSource].holds, sizeof(gReleases[gSource].holds), "%s", (gText != NULL) ? gText : "");
+        snprintf(key, sizeof(key), "%s holds", source.repo);
+        cache_set_string(key, gReleases[gSource].holds);
+    }
+
+    if ((gStep == eStepReleases) || (gStep == eStepContents)) {
+        tSourceRelease * release = &gReleases[gSource];
 
         if (release->ok && source.ownFile) {      // as it was at the release, so nothing newer is offered
             fetch_repo_file(eStepOwnFile, source.repo, release->tag, OWN_FILE);
@@ -548,7 +582,7 @@ static void job_done(bool ok, bool relaunchable, const char * message) {
 }
 
 static bool job_holds(const tJob * job, const tCiRow * row) {
-    for (int f = 0; f < 2; f++) {
+    for (int f = 0; f < CI_FORMATS; f++) {
         char name[64];
 
         bundle_name(&row->item, f, name);
@@ -681,7 +715,7 @@ static void add_to_job(int r, bool remove) {
         return;
     }
     take[0]     = wanted(row, 0, remove);
-    take[1]     = !row->item.app && wanted(row, 1, remove);
+    take[1]     = (CI_FORMATS > 1) && !row->item.app && wanted(row, 1, remove);
 
     if (!take[0] && !take[1]) {
         say(true, "Switch on VST3 or Audio Unit first.");
@@ -786,7 +820,7 @@ void ci_model_tick(void) {
             char text[256];
 
             snprintf(text, sizeof(text), "Installed %s.%s", gJobs[0].label,
-                     (strstr(gJobs[0].bundles[0], ".app") != NULL) ? "" : " Restart your DAW, or rescan its plug-ins, to use what is new.");
+                     (strstr(gJobs[0].bundles[0], CI_APP) != NULL) ? "" : " Restart your DAW, or rescan its plug-ins, to use what is new.");
             say(false, text);
         } else {
             say(!gJobOk, gJobMessage);
@@ -825,7 +859,11 @@ const tCiProduct * ci_model_product(int product) {
 }
 
 bool ci_model_format(int format) {
-    for (int f = 0; (f < 2) && !gPrefsRead; f++) {
+    if (CI_FORMATS == 1) {
+        return format == 0;
+    }
+
+    for (int f = 0; (f < CI_FORMATS) && !gPrefsRead; f++) {
         gFormat[f] = prefs_get_int(kPrefs[f], 1) != 0;
     }
 

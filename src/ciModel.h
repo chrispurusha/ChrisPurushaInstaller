@@ -58,11 +58,11 @@ typedef struct {
 void ci_model_start(bool ask);               // reads the catalogue and GitHub; ask: even if it did so minutes ago
 void ci_model_tick(void);                    // often: takes in what came back
 bool ci_model_checking(void);
-int ci_model_rows(void);                     // what has a release, or is installed
+int ci_model_rows(void);                     // what has a release
 const tCiRow * ci_model_row(int row);
 int ci_model_products(void);
 const tCiProduct * ci_model_product(int product);
-bool ci_model_format(int format);            // 0 VST3, 1 Audio Unit: installed when a plug-in is
+bool ci_model_format(int format);            // 0 VST3, 1 Audio Unit (never on Windows): installed when a plug-in is
 void ci_model_set_format(int format, bool on);
 
 bool ci_model_missing_format(int row);       // a plug-in installed without a format that is switched on

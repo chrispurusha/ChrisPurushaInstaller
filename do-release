@@ -6,6 +6,7 @@
 #   ./do-release 0.1.0-beta.1                   a version as given, as the first must be
 #   ./do-release beta ~/tmp                     into a different directory (default: the Desktop)
 #
+# Runs ./do-release-windows after the .dmg; INSTALLER_RELEASE_SKIP_WINDOWS=1 leaves it out.
 # Never creates or pushes the tag. The version, the checks and the packing are ../SynthLib/tools/release.zsh.
 
 set -e
@@ -65,4 +66,4 @@ checked against the checksum published there before anything is installed.
 EOF
 
 release_pack
-release_tag_hint
+release_others INSTALLER windows

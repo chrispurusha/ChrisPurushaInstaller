@@ -25,6 +25,7 @@
 
 #include "ciDraw.h"
 #include "ciModel.h"
+#include "ciPlatform.h"
 
 #include "synthlibDefs.h"
 #include "synthlibSimpleWindow.h"
@@ -94,7 +95,7 @@ static void draw_version(const tCiRow * row, double y) {
             break;
 
         default:
-            snprintf(line, sizeof(line), "%s%s", row->installed, row->item.app ? "" : (row->has[0] && row->has[1]) ? "  VST3 + AU" : row->has[0] ? "  VST3" : "  AU");
+            snprintf(line, sizeof(line), "%s%s", row->installed, (row->item.app || (CI_FORMATS == 1)) ? "" : (row->has[0] && row->has[1]) ? "  VST3 + AU" : row->has[0] ? "  VST3" : "  AU");
             simple_text(VERSION_X, y, 12.0, VERSION_W, gSimpleGreen, line);
             break;
     }
@@ -171,6 +172,12 @@ static void draw_list(void) {
     simple_list_end(&gWindow, y - first);
 }
 
+static void draw_formats(void) {
+    simple_text(MARGIN, 74.0, 12.0, 120.0, gSimpleSoft, "Install plug-ins as");
+    simple_button(&gWindow, eHitVst3, 0, 138.0, 71.0, 60.0, ci_model_format(0) ? gSimpleButtonGreen : gSimpleButtonGrey, "VST3");
+    simple_button(&gWindow, eHitAudioUnit, 0, 208.0, 71.0, 80.0, ci_model_format(1) ? gSimpleButtonGreen : gSimpleButtonGrey, "Audio Unit");
+}
+
 static void draw_header(void) {
     char label[64];
     int  updates = ci_model_updates();
@@ -183,9 +190,10 @@ static void draw_header(void) {
         snprintf(label, sizeof(label), "Update Installer to %s", ci_model_newer_self());
         simple_button(&gWindow, eHitSelf, 0, CI_CANVAS_W - MARGIN - 200.0, 22.0, 190.0, gSimpleButtonAmber, label);
     }
-    simple_text(MARGIN, 74.0, 12.0, 120.0, gSimpleSoft, "Install plug-ins as");
-    simple_button(&gWindow, eHitVst3, 0, 138.0, 71.0, 60.0, ci_model_format(0) ? gSimpleButtonGreen : gSimpleButtonGrey, "VST3");
-    simple_button(&gWindow, eHitAudioUnit, 0, 208.0, 71.0, 80.0, ci_model_format(1) ? gSimpleButtonGreen : gSimpleButtonGrey, "Audio Unit");
+
+    if (CI_FORMATS > 1) {
+        draw_formats();
+    }
 
     if (idle) {
         simple_button(&gWindow, eHitCheck, 0, CI_CANVAS_W - MARGIN - 110.0, 71.0, 100.0, gSimpleButtonGrey, "Check Again");
@@ -268,7 +276,7 @@ static void press_row(tHitKind kind, int index) {
 
     if (kind == eHitRemove) {
         snprintf(title, sizeof(title), "Remove %s?", row->item.name);
-        snprintf(message, sizeof(message), "%s moves to the Trash. Its settings and your own presets stay where they are.",
+        snprintf(message, sizeof(message), "%s moves to " CI_BIN ". Its settings and your own presets stay where they are.",
                  row->item.app ? "The application" : "The plug-in");
         synthlib_update_native_dialog(title, message, "Remove", "Cancel", NULL, remove_answered);
     } else {

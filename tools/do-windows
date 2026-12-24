@@ -1,0 +1,94 @@
+#!/bin/zsh
+#
+# do-windows - cross-builds ChrisPurushaInstaller for Windows on this Mac, with llvm-mingw.
+#
+#   tools/do-windows              x64 and arm64
+#   tools/do-windows arm64        one architecture (x64 | arm64)
+#   tools/do-windows --test       ciTest.exe too, see Docs/code-notes/ciTest.md
+#
+# Result: build/windows-<arch>/ChrisPurushaInstaller.exe, one self-contained file. SynthLib is compiled from source:
+# Windows does not use libSynthLib.a (SynthLib/Docs/build.md).
+#
+# Environment: LLVM_MINGW (default ~/Developer/llvm-mingw), SYNTHLIB_DIR, INSTALLER_VERSION, SYNTHLIB_RELEASE_BUILD.
+
+set -e
+HERE=${0:A:h:h}
+NAME=ChrisPurushaInstaller
+LLVM_MINGW=${LLVM_MINGW:-$HOME/Developer/llvm-mingw}
+SL=${SYNTHLIB_DIR:-$HERE/../SynthLib}
+SL=${SL:A}
+FT=$SL/ThirdParty/freetype
+WIN=$HERE/platform/windows
+ARCHS=()
+TEST=0
+
+for arg in "$@"; do
+    case $arg in
+        arm64|aarch64) ARCHS+=(aarch64) ;;
+        x64|x86_64)    ARCHS+=(x86_64) ;;
+        --test)        TEST=1 ;;
+        *) print -u2 "usage: tools/do-windows [x64] [arm64] [--test]"; exit 2 ;;
+    esac
+done
+(( ${#ARCHS} )) || ARCHS=(x86_64 aarch64)
+[[ -x $LLVM_MINGW/bin/clang ]] || { print -u2 "error: no llvm-mingw at $LLVM_MINGW"; exit 1; }
+
+VERSION=${INSTALLER_VERSION:-$(git -C $HERE describe --tags --always --dirty 2>/dev/null | sed 's/^[Vv]//' || true)}
+: ${VERSION:=0.1.0-dev}
+
+# SynthLib less its CoreMIDI, and the panel view's Windows half. SYNTHLIB_PLUGIN_BUILD: the drawing without a GLFW window
+SL_SOURCES=(${$(print -l $SL/src/*.c $SL/src/*.cpp):#*/synthlibMidi(|Ports).c} $SL/plugin/synthlibPanelViewWin.c $SL/plugin/synthlibLog.c)
+FLAGS=(-O2 -include $WIN/winCompat.h -D_USE_MATH_DEFINES -D_WIN32_WINNT=0x0A00 -DSYNTHLIB_PLUGIN_BUILD=1 -DCI_VERSION_STRING="\"$VERSION\""
+       -DSYNTHLIB_VERSION_STRING="\"$VERSION\"" -I$HERE/src -I$SL/src -I$SL/plugin -isystem $SL/ThirdParty/glfw/include
+       -isystem $FT/include)
+[[ -z $SYNTHLIB_RELEASE_BUILD ]] || FLAGS+=(-DSYNTHLIB_RELEASE_BUILD=1)
+
+compile() {    # objects' folder, extra flags until --, sources; adds to OBJECTS
+    local out=$1 extra=() src o; shift
+    while [[ $1 != -- ]]; do extra+=($1); shift; done; shift
+    mkdir -p $out
+    for src in "$@"; do
+        o=$out/${src:t}.o
+        if [[ $src == *.cpp ]]; then $CXX -std=gnu++20 $FLAGS $extra -c $src -o $o &
+        else $CC -std=gnu17 $FLAGS $extra -c $src -o $o & fi
+        OBJECTS+=($o)
+    done
+    wait
+    for o in $OBJECTS; do [[ -f $o ]] || { print -u2 "error: compile failed for ${o:t}"; exit 1; }; done
+}
+
+for ARCH in $ARCHS; do
+    TRIPLE=$ARCH-w64-mingw32
+    CC=$LLVM_MINGW/bin/$TRIPLE-clang
+    CXX=$LLVM_MINGW/bin/$TRIPLE-clang++
+    OUT=$HERE/build/windows-$ARCH
+    print "==> $NAME $VERSION for Windows, $ARCH"
+    rm -rf $OUT/obj
+    mkdir -p $OUT/obj
+
+    if [[ ! -f $OUT/deps/libfreetype.a ]]; then    # its own CMake source list
+        OBJECTS=()
+        compile $OUT/deps/obj -w -DFT2_BUILD_LIBRARY -- \
+            $FT/${^${(f)"$(sed -n '/set(BASE_SRCS/,/)/p' $FT/CMakeLists.txt | grep -o 'src/[^ )]*\.c')"}} \
+            $FT/builds/windows/ftsystem.c $FT/builds/windows/ftdebug.c
+        $LLVM_MINGW/bin/llvm-ar rcs $OUT/deps/libfreetype.a $OBJECTS
+    fi
+
+    OBJECTS=()
+    compile $OUT/obj/sl -w -- $SL_SOURCES
+    $LLVM_MINGW/bin/llvm-ar rcs $OUT/obj/libSynthLib.a $OBJECTS
+    LIBS=($OUT/obj/libSynthLib.a $OUT/deps/libfreetype.a -lopengl32 -lgdi32 -luser32 -lshell32 -lole32 -lcomdlg32 -lwinmm -lpthread)
+
+    OBJECTS=()
+    compile $OUT/obj/ci -Wall -Wextra -- $HERE/src/*.c
+    $LLVM_MINGW/bin/$TRIPLE-windres -I $WIN -O coff $WIN/app.rc -o $OUT/obj/app.res.o
+    $CXX -static -o $OUT/$NAME.exe $OBJECTS $OUT/obj/app.res.o $LIBS -mwindows
+    print "built: $OUT/$NAME.exe ($(du -h $OUT/$NAME.exe | cut -f1))"
+
+    if (( TEST )); then
+        OBJECTS=()
+        compile $OUT/obj/test -Wall -Wextra -Dci_fetch_text=ci_test_fetch_text -- $HERE/src/ciModel.c
+        compile $OUT/obj/test -Wall -Wextra -- $HERE/src/ciCatalogue.c $HERE/src/ciPlatformWin.c $HERE/test/ciTest.c
+        $CXX -static -o $OUT/ciTest.exe $OBJECTS $OUT/obj/app.res.o $LIBS
+    fi
+done

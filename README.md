@@ -1,6 +1,6 @@
 # ChrisPurushaInstaller
 
-One application that installs, updates and removes my plug-ins and applications, for macOS 12 or later. Built on
+One application that installs, updates and removes my plug-ins and applications, for macOS 12 or later and Windows 10 or 11. Built on
 [SynthLib](https://github.com/chrispurusha/SynthLib).
 
 ## What it does
@@ -9,14 +9,14 @@ One application that installs, updates and removes my plug-ins and applications,
   updated or removed on their own. "Install all" and "Update all" take the lot.
 - Reinstall downloads a release again and puts it in place of what is there.
 - Looks for its own updates at each check, and installs them from the button at the top.
-- Installs plug-ins as VST3, Audio Unit or both, as chosen at the top of the window.
+- Installs plug-ins as VST3, Audio Unit or both, as chosen at the top of the window. On Windows they are VST3s.
 - Checks every download against the checksum GitHub publishes for it, and installs nothing that does not match.
 - Clears macOS's quarantine on what it installs, so only the installer itself has to be unlocked.
-- Remove moves to the Trash. Settings and presets are left where they are.
+- Remove moves to the Trash, or the Recycle Bin. Settings and presets are left where they are.
 
 It downloads only from the releases of `github.com/chrispurusha`, and sends nothing but the requests for them.
 
-## Using it
+## Using it on a Mac
 
 1. Drag `ChrisPurushaInstaller.app` onto Applications, from the `.dmg`.
 2. Unlock it once. It is not notarized by Apple, so in Terminal:
@@ -39,13 +39,22 @@ An application has to be quit before it can be updated or removed. macOS asks fo
 GitHub answers a limited number of checks an hour, so the installer remembers the last answer for ten minutes; Check
 Again asks at once.
 
+## Using it on Windows
+
+Unpack `ChrisPurushaInstaller-<version>-windows.zip`, keep the `ChrisPurushaInstaller.exe` from its `x64` folder (or `arm64`, for
+Windows on ARM) where you like, and run it. It is not signed, so the first time Windows says it protected your PC: "More
+info", then "Run anyway".
+
+Only what has a Windows version is listed. Applications go in your account's own Programs folder and in the Start menu. Plug-ins go in
+`C:\Program Files\Common Files\VST3`, so Windows asks for permission. Quit your DAW before removing a plug-in.
+
 ## Adding a plug-in or application
 
 No new installer is needed. See [Docs/adding-products.md](Docs/adding-products.md).
 
 ## Building
 
-`./do-build`, with SynthLib checked out beside this folder. `./do-release` makes the `.dmg`. `test/do-test` drives it
+`./do-build`, with SynthLib checked out beside this folder. `./do-release` makes the `.dmg` and the Windows zip; `tools/do-windows` cross-builds the Windows version with llvm-mingw. `test/do-test` drives it
 against the real releases inside a folder of its own.
 
 ## Working with LLMs

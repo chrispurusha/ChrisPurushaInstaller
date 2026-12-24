@@ -23,10 +23,22 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#if defined (_WIN32)
+#define CI_FORMATS    (1)                   // VST3
+#define CI_APP        ".exe"
+#define CI_BIN        "the Recycle Bin"
+#else
+#define CI_FORMATS    (2)                   // VST3, Audio Unit
+#define CI_APP        ".app"
+#define CI_BIN        "the Trash"
+#endif
+
 // A small text file by https, off the calling thread; done on any thread, text NULL when it could not be had
 void ci_fetch_text(const char * url, const char * userAgent, void (*done)(const char * text));
+// What a release's download holds, "|name|name|", as ci_fetch_text gives text; false when there is no asking, notes §7
+bool ci_fetch_contents(const char * url, long bytes, const char * userAgent, void (*done)(const char * text));
 int ci_public_repos(const char * json, const char * owner, char names[][48], int max); // from GitHub's list; no forks
-void ci_bundle_version(const char * path, char * out, size_t len);                     // as its Info.plist says, "" when it does not
+void ci_bundle_version(const char * path, char * out, size_t len);                     // "" when it does not say
 bool ci_app_running(const char * path);
 const char * ci_builtin_catalogue(void);                                               // Resources/catalogue.txt
 const char * ci_cache_folder(void);

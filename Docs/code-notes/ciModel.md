@@ -13,8 +13,8 @@ A beta is chosen only when there is no finished release, or a beta is what is in
 
 ## 2. Installed
 Read from the bundles' `Info.plist`, both formats and every copy; the oldest decides. A version that is not a release's
-(`1.1.1-3-gabc`, `1.0`) is "another build": it may be newer, so Update all leaves it and Replace asks. With no release to be
-had, what is installed is still listed so that it can be removed.
+(`1.1.1-3-gabc`, `1.0`) is "another build": it may be newer, so Update all leaves it and Replace asks. A product with no release is
+not listed, installed or not; only when GitHub cannot be asked, and never was, does what is installed stay in the list.
 
 ## 3. Jobs
 One install job for each release, so sixteen plug-ins from one `.dmg` are one download and at most one password. Installing
@@ -34,3 +34,9 @@ belong together when they are of one repository and the application's name is th
 Its own releases are the last thing a check asks for, one more request. The button leads to SynthLib's own update, the same as
 the menu item's, which asks, installs and starts the new one. A build that is not a release has no number to compare, so it
 shows no button.
+
+## 7. What a download holds
+On Windows a release's zip may hold less than its `installer.txt` names: AllAlike's applications are the Mac's only. So the
+zip itself is asked (`ciPlatformWin.md` §1), and what is not in it is not listed. The answer is kept beside the release's. When it
+cannot be had, everything named is listed, and an install of what is not there says so. A Mac's disk image is not asked: it holds
+all that is named.

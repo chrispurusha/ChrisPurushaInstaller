@@ -1,0 +1,45 @@
+ChrisPurushaInstaller for Windows
+=================================
+
+Installs, updates and removes Chris Purusha's plug-ins and applications.
+
+WHAT IS IN HERE
+
+  x64\            for an ordinary PC (Intel or AMD)
+  arm64\          for Windows on ARM (including Parallels on an Apple silicon Mac)
+
+Each folder holds ChrisPurushaInstaller.exe built for that kind of PC: one file,
+nothing to install. Windows 10 (1803 or later) or 11.
+
+STEP 1 - UNPACK IT
+
+Right-click the zip > Extract All..., then copy the ChrisPurushaInstaller.exe
+that matches your PC to wherever you want to keep it. Don't run it from inside
+the zip.
+
+STEP 2 - THE FIRST RUN
+
+It is not signed with a paid certificate, so Windows SmartScreen shows "Windows
+protected your PC". Click "More info", then "Run anyway". If Windows blocked the
+zip itself, right-click it > Properties > tick "Unblock" > OK, before unpacking.
+
+STEP 3 - USE IT
+
+Press Install beside each thing you want. Applications go in your account's own
+Programs folder, with an entry in the Start menu. Plug-ins are VST3s and go in
+C:\Program Files\Common Files\VST3, so Windows asks for permission. Restart your
+DAW, or have it rescan its plug-ins, to see them.
+
+Only what has a Windows version is listed. Remove moves to the Recycle Bin; your
+settings and presets stay. Quit an application before updating or removing it,
+and quit your DAW before removing a plug-in. Help > How It Works says more.
+
+WHAT IT TALKS TO
+
+Only GitHub, for the releases of github.com/chrispurusha. Each download is
+checked against the checksum published there before anything is installed.
+
+LICENCES
+
+Free software under the GNU General Public License version 3:
+https://github.com/chrispurusha/ChrisPurushaInstaller . It uses FreeType (FTL).

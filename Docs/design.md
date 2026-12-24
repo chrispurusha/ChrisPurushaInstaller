@@ -9,6 +9,7 @@ A small Cocoa application around a C core, drawn with SynthLib's panel view.
 | `src/ciDraw.c` | the window and its buttons |
 | `src/ciPlatformMac.m` | fetching text, reading a bundle's version, running applications |
 | `src/main.m` | the application, its menus and help |
+| `src/ciPlatformWin.c`, `src/mainWin.c` | the same two for Windows |
 
 Downloading, checking, installing and removing are SynthLib's (`src/synthlibUpdate`, its notes §6 and §10), the same code the
 products use to update themselves.
@@ -23,6 +24,13 @@ products use to update themselves.
 - **Remove means the Trash**, and never settings or presets.
 - **It updates itself** as every SynthLib product does, and also looks at each check, for the button at the top.
 
+## Windows
+
+- **Applications in the account's own `%LOCALAPPDATA%\Programs`**, with a Start menu entry: no administrator needed.
+- **Plug-ins in `%CommonProgramFiles%\VST3`**, where every host looks, so Windows asks. On an ARM PC a new one is a bundle
+  with both machines' files, since a DAW there may be an emulated Intel one.
+- **Built on the Mac** by `tools/do-windows`; one `.exe`, which needs nothing beside it.
+
 ## Later
 
-Windows and Linux: the core and the window are portable; `ciPlatformMac.m`, `main.m` and SynthLib's chosen-bundle calls are not.
+Linux: the core and the window are portable; it wants a `ciPlatform` and a `main` of its own, and SynthLib's chosen-bundle calls.

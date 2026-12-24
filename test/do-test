@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Drives the installer's model against the real releases, under a folder of its own. Docs/code-notes/ciTest.md
 #
-#   test/do-test <folder> <command>...     see ciTest.m; the folder keeps its installs from one run to the next
+#   test/do-test <folder> <command>...     see ciTest.c; the folder keeps its installs from one run to the next
 
 set -e
 HERE=${0:a:h:h}
@@ -18,7 +18,8 @@ if [[ ! -x $APP/MacOS/ciTest || -n $(find $HERE/src $HERE/test $SL/build/libSynt
            -I$SL/ThirdParty/glfw/include)
     clang $FLAGS -Dci_fetch_text=ci_test_fetch_text -c $HERE/src/ciModel.c -o $ROOT/ciModel.o
     clang $FLAGS -c $HERE/src/ciCatalogue.c -o $ROOT/ciCatalogue.o
-    clang $FLAGS -fobjc-arc $HERE/test/ciTest.m $HERE/src/ciPlatformMac.m $ROOT/ciModel.o $ROOT/ciCatalogue.o \
+    clang $FLAGS -c $HERE/test/ciTest.c -o $ROOT/ciTest.o
+    clang $FLAGS -fobjc-arc $HERE/src/ciPlatformMac.m $ROOT/ciTest.o $ROOT/ciModel.o $ROOT/ciCatalogue.o \
         $SL/build/libSynthLib.a $SL/build/libfreetype.a -lc++ -framework Cocoa -framework Metal -framework QuartzCore \
         -framework CoreAudio -framework CoreMIDI -framework AudioToolbox -framework Security -o $APP/MacOS/ciTest
 fi

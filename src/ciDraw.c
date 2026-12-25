@@ -51,6 +51,7 @@ typedef enum {
     eHitMissing,
     eHitInstall,
     eHitRemove,
+    eHitHelp,
 } tHitKind;
 
 static tSimpleWindow gWindow;          // notes §1
@@ -194,6 +195,9 @@ static void draw_header(void) {
     if (CI_FORMATS > 1) {
         draw_formats();
     }
+#if defined (CI_HELP)
+    simple_button(&gWindow, eHitHelp, 0, MARGIN, 71.0, 60.0, gSimpleButtonGrey, "Help");
+#endif
 
     if (idle) {
         simple_button(&gWindow, eHitCheck, 0, CI_CANVAS_W - MARGIN - 110.0, 71.0, 100.0, gSimpleButtonGrey, "Check Again");
@@ -312,6 +316,12 @@ static void press_hit(const tSimpleHit * hit) {
 
         case eHitMissing:
             ci_model_install_missing();
+            break;
+
+        case eHitHelp:
+#if defined (CI_HELP)
+            ci_show_help();
+#endif
             break;
 
         default:

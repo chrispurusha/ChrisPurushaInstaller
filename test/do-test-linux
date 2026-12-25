@@ -1,0 +1,23 @@
+#!/bin/zsh
+# Cross-builds ciTest for Linux on this Mac, beside the installer SynthLib's do-linux-app made: build-linux-<arch>/ciTest.
+# Run it there with SYNTHLIB_UPDATE_ROOT, HOME and XDG_CONFIG_HOME set to folders of its own. Docs/code-notes/ciTest.md
+
+set -e
+HERE=${0:a:h:h}
+SL=${SYNTHLIB_DIR:-$HERE/../SynthLib}; SL=${SL:A}
+ROOT=$HERE
+ZIG=${ZIG:-$(whence -p zig || print -l ${MPC_SDK:-$SL/../mpc-plugin-builder-sdk}/.sdk-tools/zigenv/lib/python*/site-packages/ziglang/zig(N) | head -1)}
+source $HERE/platform/extras.zsh
+
+(( $# )) || set -- x86_64 aarch64
+
+for ARCH in "$@"; do
+    OUT=$HERE/build-linux-$ARCH; OBJ=$OUT/test-obj; mkdir -p $OBJ
+    FLAGS=(-target $ARCH-linux-gnu.2.31 -g -O1 -std=gnu17 -Wall -Wextra -D_GNU_SOURCE -DSYNTHLIB_VERSION_STRING='"test"' $EXTRA
+           -I$HERE/src -I$SL/src -I$SL/plugin -I$SL/ThirdParty/glfw/include)
+    $ZIG cc $FLAGS -Dci_fetch_text=ci_test_fetch_text -c $HERE/src/ciModel.c -o $OBJ/ciModel.o
+    for f in $HERE/src/{ciCatalogue,ciPlatformShared,ciPlatformLinux}.c $HERE/test/ciTest.c; do $ZIG cc $FLAGS -c $f -o $OBJ/${f:t:r}.o; done
+    $ZIG c++ -target $ARCH-linux-gnu.2.31 -o $OUT/ciTest $OBJ/*.o $OUT/app-obj/sl_*.o $OUT/deps/lib{glfw3,freetype}.a \
+        -L${LINUX_SYSROOT:-$HOME/Developer/linux-sysroot}/lib/$ARCH-linux-gnu -lX11 -lGL -lpthread -lm -ldl -Wl,--allow-shlib-undefined
+    print "built: $OUT/ciTest"
+done

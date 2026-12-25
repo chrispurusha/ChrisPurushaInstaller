@@ -1,6 +1,6 @@
 # Design
 
-A small Cocoa application around a C core, drawn with SynthLib's panel view.
+A small application (Cocoa on the Mac) around a C core, drawn with SynthLib's panel view.
 
 | File | Role |
 |---|---|
@@ -10,6 +10,8 @@ A small Cocoa application around a C core, drawn with SynthLib's panel view.
 | `src/ciPlatformMac.m` | fetching text, reading a bundle's version, running applications |
 | `src/main.m` | the application, its menus and help |
 | `src/ciPlatformWin.c`, `src/mainWin.c` | the same two for Windows |
+| `src/ciPlatformLinux.c`, `src/mainLinux.c` | and for Linux |
+| `src/ciPlatformShared.c` | what the Windows and Linux ones share |
 
 Downloading, checking, installing and removing are SynthLib's (`src/synthlibUpdate`, its notes §6 and §10), the same code the
 products use to update themselves.
@@ -31,6 +33,10 @@ products use to update themselves.
   with both machines' files, since a DAW there may be an emulated Intel one.
 - **Built on the Mac** by `tools/do-windows`; one `.exe`, which needs nothing beside it.
 
-## Later
+## Linux
 
-Linux: the core and the window are portable; it wants a `ciPlatform` and a `main` of its own, and SynthLib's chosen-bundle calls.
+- **Everything in the account's own folders**: plug-ins in `~/.vst3`, applications in `~/.local/opt` with an entry in the applications menu. No password.
+  A copy in one of the system's plug-in folders is replaced there, and the desktop asks for the password.
+- **Dialogs are the desktop's**, through zenity or kdialog.
+- **G2Alike's USB rule** is named, with the command for it, and never copied by itself.
+- **Built on the Mac** by `../SynthLib/tools/do-linux-app .`; one file, for glibc 2.31 or later.

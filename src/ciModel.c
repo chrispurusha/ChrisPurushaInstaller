@@ -828,15 +828,21 @@ void ci_model_tick(void) {
     }
 
     if (jobDone) {
-        if (gJobOk && !gJobs[0].remove) {      // SynthLib's names every file
+        if (gJobOk && !gJobs[0].remove) {                   // SynthLib's names every file
             const char * first = gJobs[0].bundles[0];
-            char         text[256];
+            const char * more  = strchr(gJobMessage, '\n'); // a step left to the user: SynthLib's synthlibUpdate.md §12
+            char         text[sizeof(gMessage)];
 
-            snprintf(text, sizeof(text), "Installed %s.%s", gJobs[0].label,
+            snprintf(text, sizeof(text), "Installed %s.%s%s", gJobs[0].label,
                      (strstr(first, CI_APP) != NULL) ? ""
                      : (strstr(first, SYNTHLIB_LIVE_SCRIPT) != NULL) ? " Restart Live. The first time, choose it as a Control Surface in Live's settings."
-                     : " Restart your DAW, or rescan its plug-ins, to use what is new.");
+                     : " Restart your DAW, or rescan its plug-ins, to use what is new.",
+                     (more != NULL) ? " See Help." : "");
             say(false, text);
+
+            if (more != NULL) {
+                synthlib_update_native_dialog("One more step", more + 1, "OK", NULL, NULL, NULL);
+            }
         } else {
             say(!gJobOk, gJobMessage);
         }

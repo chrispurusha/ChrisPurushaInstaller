@@ -1,0 +1,7 @@
+# The Linux build's sources: every .c and .cpp in src/ and ../SynthLib/src/ and what platform/extras.zsh adds, with the files
+# below left out. The installer opens no MIDI.
+#
+SynthLib/src/synthlibMidiAlsa.c
+SynthLib/src/synthlibMidiPortsAlsa.c
+SynthLib/src/synthlibMidiTimedAlsa.c
+SynthLib/src/midiPortDialog.c

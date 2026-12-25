@@ -26,6 +26,9 @@ asks each for a file named `installer.txt`. Private repositories are not in that
    `MySynth.vst3` as a single file or `My Editor.exe`. Only what is in the zip is offered there. Folders beside a zip's one
    application go with it.
 
+   For Linux, a `<name>-<version>-linux.tar.gz` with `MySynth.vst3` as a bundle of both processors, or an `x86_64` and an `aarch64` folder each
+   holding the program `My Editor`. Its first file is `Contents.txt`, which SynthLib's release scripts write: only what is named there is offered.
+
 It then appears at the next check. A repository without the file is not offered, whatever it releases.
 
 A repository of many plug-ins can name its own list in place of `plugin` lines:

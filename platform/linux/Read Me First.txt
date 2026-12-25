@@ -1,0 +1,59 @@
+ChrisPurushaInstaller for Linux (experimental)
+==============================================
+
+Installs, updates and removes Chris Purusha's plug-ins and applications.
+
+WHAT IS IN HERE
+
+  x86_64/         the installer for an ordinary PC (Intel or AMD)
+  aarch64/        the installer for 64-bit ARM Linux
+  LICENSE         the GNU General Public License, version 3
+
+One file, nothing to install. "uname -m" says which folder your machine wants:
+
+  tar -xzf ChrisPurushaInstaller-*-linux.tar.gz
+  cd ChrisPurushaInstaller-*-linux
+  ./x86_64/ChrisPurushaInstaller        (or ./aarch64/ChrisPurushaInstaller)
+
+USING IT
+
+Press Install beside each thing you want. Restart your DAW, or have it rescan its
+plug-ins, to see them. Remove moves to the Trash; your settings and presets stay.
+Help says more.
+
+  Plug-ins       VST3s, in ~/.vst3
+  Applications   in ~/.local/opt, and in the applications menu
+
+G2Alike needs one more step for its USB connection, which the installer tells you
+of: copying a rules file to /etc/udev/rules.d as the administrator.
+
+WHAT IT TALKS TO
+
+Only GitHub, for the releases of github.com/chrispurusha. Each download is
+checked against the checksum published there before anything is installed.
+
+WHAT IT NEEDS
+
+A desktop with X11 or XWayland (any current Ubuntu, Debian or Fedora desktop),
+OpenGL, and glibc 2.31 or later: Ubuntu 20.04, Debian 11, Fedora 32 and
+anything newer. Most desktops have all of it already. If something is missing,
+on Ubuntu or Debian:
+
+  sudo apt install libgl1 libx11-6 libcurl4 zenity fonts-liberation
+
+(libcurl4t64 in place of libcurl4 on Ubuntu 24.04 and later.) It asks its
+questions with zenity, or kdialog. The text is drawn in Arial if it is installed,
+otherwise in Liberation Sans or DejaVu Sans.
+
+HOW FAR IT HAS BEEN TRIED
+
+On Ubuntu 26.04 in a virtual machine: installing, updating and removing, and the
+window itself on ARM. The Intel and AMD build has been run too, without its
+window.
+
+LICENCES
+
+ChrisPurushaInstaller is free software under the GNU General Public License
+version 3: https://github.com/chrispurusha/ChrisPurushaInstaller . It uses
+FreeType (FTL). Portions of this software are copyright (C) The FreeType Project
+(www.freetype.org). All rights reserved.

@@ -1,6 +1,6 @@
 # ChrisPurushaInstaller
 
-One application that installs, updates and removes my plug-ins and applications, for macOS 12 or later and Windows 10 or 11. Built on
+One application that installs, updates and removes my plug-ins and applications, for macOS 12 or later, Windows 10 or 11 and (experimentally) Linux. Built on
 [SynthLib](https://github.com/chrispurusha/SynthLib).
 
 ## What it does
@@ -9,7 +9,7 @@ One application that installs, updates and removes my plug-ins and applications,
   updated or removed on their own. "Install all" and "Update all" take the lot.
 - Reinstall downloads a release again and puts it in place of what is there.
 - Looks for its own updates at each check, and installs them from the button at the top.
-- Installs plug-ins as VST3, Audio Unit or both, as chosen at the top of the window. On Windows they are VST3s.
+- Installs plug-ins as VST3, Audio Unit or both, as chosen at the top of the window. On Windows and Linux they are VST3s.
 - Checks every download against the checksum GitHub publishes for it, and installs nothing that does not match.
 - Clears macOS's quarantine on what it installs, so only the installer itself has to be unlocked.
 - Puts scripts for Ableton Live, such as SetPad, in Live's User Library, wherever its settings say that is.
@@ -49,13 +49,21 @@ info", then "Run anyway".
 Only what has a Windows version is listed. Applications go in your account's own Programs folder and in the Start menu. Plug-ins go in
 `C:\Program Files\Common Files\VST3`, so Windows asks for permission. Quit your DAW before removing a plug-in.
 
+## Using it on Linux
+
+Experimental. Unpack `ChrisPurushaInstaller-<version>-linux.tar.gz` and run `ChrisPurushaInstaller` from its `x86_64` folder (or `aarch64`, for ARM).
+It needs X11 or XWayland, OpenGL, libcurl, and zenity or kdialog; its "Read Me First.txt" has the line that installs them.
+
+Only what has a Linux version is listed. Plug-ins go in `~/.vst3`, applications in `~/.local/opt` and in the applications menu. G2Alike needs one more
+step for its USB connection, which the installer tells you of.
+
 ## Adding a plug-in or application
 
 No new installer is needed. See [Docs/adding-products.md](Docs/adding-products.md).
 
 ## Building
 
-`./do-build`, with SynthLib checked out beside this folder. `./do-release` makes the `.dmg` and the Windows zip; `tools/do-windows` cross-builds the Windows version with llvm-mingw. `test/do-test` drives it
+`./do-build`, with SynthLib checked out beside this folder. `./do-release` makes the `.dmg`, the Windows zip and the Linux archive; `tools/do-windows` cross-builds the Windows version with llvm-mingw, and `../SynthLib/tools/do-linux-app .` the Linux one with zig. `test/do-test` drives it
 against the real releases inside a folder of its own.
 
 ## Working with LLMs

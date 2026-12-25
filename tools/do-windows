@@ -88,7 +88,7 @@ for ARCH in $ARCHS; do
     if (( TEST )); then
         OBJECTS=()
         compile $OUT/obj/test -Wall -Wextra -Dci_fetch_text=ci_test_fetch_text -- $HERE/src/ciModel.c
-        compile $OUT/obj/test -Wall -Wextra -- $HERE/src/ciCatalogue.c $HERE/src/ciPlatformWin.c $HERE/test/ciTest.c
+        compile $OUT/obj/test -Wall -Wextra -- $HERE/src/ciCatalogue.c $HERE/src/ciPlatformWin.c $HERE/src/ciPlatformShared.c $HERE/test/ciTest.c
         $CXX -static -o $OUT/ciTest.exe $OBJECTS $OUT/obj/app.res.o $LIBS
     fi
 done

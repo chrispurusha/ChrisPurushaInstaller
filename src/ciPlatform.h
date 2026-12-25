@@ -28,8 +28,14 @@
 #define CI_WHEEL      (54.0)    // a notch of the wheel is one line there: a row of the list
 #define CI_APP        ".exe"
 #define CI_BIN        "the Recycle Bin"
+#elif defined (__linux__)
+#define CI_FORMATS    (1)       // VST3
+#define CI_WHEEL      (54.0)
+#define CI_APP        ".app"    // SynthLib's word for a program there: its synthlibUpdate.md §12
+#define CI_BIN        "the Trash"
+#define CI_HELP       (1)       // no menu bar, so a button
 #else
-#define CI_FORMATS    (2)                   // VST3, Audio Unit
+#define CI_FORMATS    (2)       // VST3, Audio Unit
 #define CI_WHEEL      (1.0)
 #define CI_APP        ".app"
 #define CI_BIN        "the Trash"
@@ -45,5 +51,9 @@ bool ci_app_running(const char * path);
 const char * ci_builtin_catalogue(void);                                               // Resources/catalogue.txt
 const char * ci_cache_folder(void);
 void ci_clear_cache(void);
+void ci_find_version(const char * data, size_t size, char * out, size_t len);          // in a program's own bytes; not the Mac
+#if defined (CI_HELP)
+void ci_show_help(void);
+#endif
 
 #endif // __CI_PLATFORM_H__

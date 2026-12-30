@@ -1,7 +1,18 @@
 # ChrisPurushaInstaller
 
-One application that installs, updates and removes my plug-ins and applications, for macOS 12 or later, Windows 10 or 11 and (experimentally) Linux. Built on
-[SynthLib](https://github.com/chrispurusha/SynthLib).
+[![ChrisPurushaInstaller: install, update, remove. For Mac, Windows and Linux](Docs/ChrisPurushaInstaller-promo.png)](https://github.com/chrispurusha/ChrisPurushaInstaller)
+
+One application that installs, updates and removes my plug-ins and applications. For Mac, Windows and Linux (experimental).
+
+Download it from the [releases page](https://github.com/chrispurusha/ChrisPurushaInstaller/releases), and see [Using it](#using-it) for its first start:
+
+| | |
+|---|---|
+| Mac | `.dmg`: macOS 12 or later, Apple silicon or Intel |
+| Windows | `-windows.zip`: Windows 10 or 11. `x64` for an ordinary PC, `arm64` for Windows on ARM |
+| Linux | `-linux.tar.gz`: glibc 2.31 or later (Ubuntu 20.04, Debian 11), X11 or XWayland. Intel and ARM |
+
+It is free and open source. Donations are gratefully received: see [Support](#support).
 
 ## What it does
 
@@ -17,7 +28,9 @@ One application that installs, updates and removes my plug-ins and applications,
 
 It downloads only from the releases of `github.com/chrispurusha`, and sends nothing but the requests for them.
 
-## Using it on a Mac
+## Using it
+
+### On a Mac
 
 1. Drag `ChrisPurushaInstaller.app` onto Applications, from the `.dmg`.
 2. Unlock it once. It is not notarized by Apple, so in Terminal:
@@ -40,7 +53,7 @@ An application has to be quit before it can be updated or removed. macOS asks fo
 GitHub answers a limited number of checks an hour, so the installer remembers the last answer for ten minutes; Check
 Again asks at once.
 
-## Using it on Windows
+### On Windows
 
 Unpack `ChrisPurushaInstaller-<version>-windows.zip`, keep the `ChrisPurushaInstaller.exe` from its `x64` folder (or `arm64`, for
 Windows on ARM) where you like, and run it. It is not signed, so the first time Windows says it protected your PC: "More
@@ -49,7 +62,7 @@ info", then "Run anyway".
 Only what has a Windows version is listed. Applications go in your account's own Programs folder and in the Start menu. Plug-ins go in
 `C:\Program Files\Common Files\VST3`, so Windows asks for permission. Quit your DAW before removing a plug-in.
 
-## Using it on Linux
+### On Linux
 
 Experimental. Unpack `ChrisPurushaInstaller-<version>-linux.tar.gz` and run `ChrisPurushaInstaller` from its `x86_64` folder (or `aarch64`, for ARM).
 It needs X11 or XWayland, OpenGL, libcurl, and zenity or kdialog; its "Read Me First.txt" has the line that installs them.
@@ -57,18 +70,11 @@ It needs X11 or XWayland, OpenGL, libcurl, and zenity or kdialog; its "Read Me F
 Only what has a Linux version is listed. Plug-ins go in `~/.vst3`, applications in `~/.local/opt` and in the applications menu. G2Alike needs one more
 step for its USB connection, which the installer tells you of.
 
-## Adding a plug-in or application
-
-No new installer is needed. See [Docs/adding-products.md](Docs/adding-products.md).
-
 ## Building
 
-`./do-build`, with SynthLib checked out beside this folder. `./do-release` makes the `.dmg`, the Windows zip and the Linux archive; `tools/do-windows` cross-builds the Windows version with llvm-mingw, and `../SynthLib/tools/do-linux-app .` the Linux one with zig. `test/do-test` drives it
-against the real releases inside a folder of its own.
+See [Docs/build.md](Docs/build.md). It is built on a Mac, with [SynthLib](https://github.com/chrispurusha/SynthLib) checked out beside this folder.
 
-## Working with LLMs
-
-Development started as a solo project. As the project has evolved, I've recently incorporated LLM-assisted development into the workflow, using it as a tool for research, coding, debugging, and experimentation.
+Adding a plug-in or application needs no new installer: see [Docs/adding-products.md](Docs/adding-products.md).
 
 ## Support
 
@@ -77,3 +83,7 @@ If this is useful to you, you can [buy me a coffee](https://www.buymeacoffee.com
 ## Licence
 
 GPL v3 or later; see [LICENSE](LICENSE). FreeType is linked in, through SynthLib.
+
+## Working with LLMs
+
+Development started as a solo project. As the project has evolved, I've recently incorporated LLM-assisted development into the workflow, using it as a tool for research, coding, debugging, and experimentation.

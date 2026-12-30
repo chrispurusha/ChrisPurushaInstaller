@@ -70,6 +70,10 @@ against the real releases inside a folder of its own.
 
 Development started as a solo project. As the project has evolved, I've recently incorporated LLM-assisted development into the workflow, using it as a tool for research, coding, debugging, and experimentation.
 
+## Support
+
+If this is useful to you, you can [buy me a coffee](https://www.buymeacoffee.com/chrispurusha).
+
 ## Licence
 
 GPL v3 or later; see [LICENSE](LICENSE). FreeType is linked in, through SynthLib.

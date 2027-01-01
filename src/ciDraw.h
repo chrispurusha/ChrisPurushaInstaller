@@ -28,6 +28,8 @@
 #define CI_CANVAS_H    (760.0)
 
 void ci_draw_init(void);
+void ci_draw_turn_tooltips(void);
+bool ci_draw_key(void * user, int glfwKey, unsigned int codepoint, bool isRepeat);
 void ci_draw_frame(void * user, int pixelWidth, int pixelHeight);
 bool ci_draw_press(void * user, double x, double y);
 bool ci_draw_keeps_pointer(void * user);

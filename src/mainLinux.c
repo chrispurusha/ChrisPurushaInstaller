@@ -66,6 +66,7 @@ static const tSynthLibPanel gPanel = {
     .scroll       = ci_draw_scroll,
     .keepsPointer = ci_draw_keeps_pointer,
     .dragTo       = ci_draw_drag_to,
+    .key          = ci_draw_key,
 };
 
 __asm__ (".section .rodata\n"

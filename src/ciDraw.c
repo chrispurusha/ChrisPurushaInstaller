@@ -22,14 +22,18 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "ciDraw.h"
 #include "ciModel.h"
 #include "ciPlatform.h"
 
+#include "inputState.h"
+#include "prefs.h"
 #include "synthlibDefs.h"
 #include "synthlibSimpleWindow.h"
 #include "synthlibUpdate.h"
+#include "tooltip.h"
 #include "utilsGraphics.h"
 
 #define MARGIN         (20.0)
@@ -52,6 +56,7 @@ typedef enum {
     eHitInstall,
     eHitRemove,
     eHitHelp,
+    eHitTips,
 } tHitKind;
 
 static tSimpleWindow gWindow;          // notes §1
@@ -69,6 +74,119 @@ void ci_draw_init(void) {
     render_backend_init();
     simple_window_init(&gWindow, &(tSimpleList){.x = MARGIN, .w = LIST_W, .top = LIST_TOP, .bottom = LIST_BOTTOM}, 1);
     gFontReady = simple_window_set_up(mouse_coord);
+    tooltip_turn(prefs_get_int("tooltips", 1) != 0);
+}
+
+void ci_draw_turn_tooltips(void) {
+    tooltip_turn(!tooltip_on());
+    prefs_set_int("tooltips", tooltip_on() ? 1 : 0);
+}
+
+bool ci_draw_key(void * user, int glfwKey, unsigned int codepoint, bool isRepeat) {
+    (void)user;
+    (void)glfwKey;
+
+    if (isRepeat || cmd_modifier_held() || ctrl_modifier_held() || !tooltip_key(codepoint)) {
+        return false;
+    }
+    prefs_set_int("tooltips", tooltip_on() ? 1 : 0);
+    return true;
+}
+
+// ---- Tooltips: notes §3 -----------------------------------------------------------------------------------------
+
+static double seconds_now(void) {
+    struct timespec ts;
+
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec + ((double)ts.tv_nsec * 1e-9);
+}
+
+// Of something in the list: only the part of it that shows
+static void list_tip(tRectangle area, const char * text) {
+    double top    = fmax(area.coord.y, LIST_TOP);
+    double bottom = fmin(area.coord.y + area.size.h, LIST_BOTTOM);
+
+    if (bottom > top) {
+        tooltip_at((tRectangle){{area.coord.x, top}, {area.size.w, bottom - top}}, text);
+    }
+}
+
+static const char * version_help(const tCiRow * row) {
+    if (row->busy != eCiIdle) {
+        return "Waiting, or working\nIt is being downloaded, checked and put in place, or removed. One at a time: the rest wait their turn.";
+    }
+
+    switch (row->state) {
+        case eCiNotInstalled:
+            return "Newest release\nThe version that Install would fetch. It is not on this computer yet.";
+
+        case eCiUpdate:
+            return "Update to be had\nThe version installed here, and the newer one that Update would put in its place.";
+
+        case eCiOwnBuild:
+            return "Another build\nThe copy here is not a numbered release, so it may be newer or older. Update All leaves it alone.";
+
+        default:
+            return "Installed\nThe version here, which is the newest there is, and for a plug-in the formats it is in.";
+    }
+}
+
+static const char * install_help(const tCiRow * row, int index) {
+    if (row->state == eCiNotInstalled) {
+        return "Install\nDownloads the newest release, checks it, and puts it where it belongs.";
+    }
+
+    if (row->state == eCiUpdate) {
+        return "Update\nPuts the newest release in place of the older copy. Its settings and your own presets stay.";
+    }
+
+    if (row->state == eCiOwnBuild) {
+        return "Replace\nPuts the newest release in place of this copy, which is not a numbered one. It asks first.";
+    }
+
+    if (ci_model_missing_format(index)) {
+        return "Add\nInstalls the format that is chosen at the top but is not here yet.";
+    }
+    return "Reinstall\nDownloads this release again and puts it in place of the copy here, if something has gone wrong with it.";
+}
+
+static const char * hit_help(const tSimpleHit * hit) {
+    switch ((tHitKind)hit->kind) {
+        case eHitCheck:     return "Check Again\nLooks at the releases on GitHub now, to see whether there is anything newer.";
+
+        case eHitUpdateAll: return "Update all\nUpdates everything that has a newer release. A copy marked Another build is left alone.";
+
+        case eHitSelf:      return "Update Installer\nThere is a newer version of this installer. It asks before it changes anything.";
+
+        case eHitVst3:      return "VST3\nWhether plug-ins are installed in this format, which most DAWs can use. Green is on.";
+
+        case eHitAudioUnit: return "Audio Unit\nWhether plug-ins are installed in this format, which Logic and GarageBand need. Green is on.";
+
+        case eHitMissing:   return "Install all\nInstalls everything in the list that is not here yet.";
+
+        case eHitInstall:   return install_help(ci_model_row(hit->row), hit->row);
+
+        case eHitRemove:    return "Remove\nMoves it to " CI_BIN ". Its settings and your own presets stay where they are. It asks first.";
+
+        case eHitHelp:      return "Help\nSays how it all works, at more length.";
+
+        case eHitTips:      return "Tooltips\nWhether these words appear when the pointer rests on something. The ? key turns them on and off too.";
+    }
+    return NULL;
+}
+
+// What can be pressed, over the read-outs, which said theirs as they were drawn
+static void draw_tip(void) {
+    const tSimpleHit * hit  = simple_window_hit(&gWindow, gMouse.x, gMouse.y);
+    const char *       help = (hit != NULL) ? hit_help(hit) : NULL;
+
+    if ((help != NULL) && (hit->list >= 0)) {
+        list_tip(hit->where, help);
+    } else if (help != NULL) {
+        tooltip_at(hit->where, help);
+    }
+    tooltip_draw(CI_CANVAS_W, CI_CANVAS_H, 0.0);
 }
 
 // ---- Drawing ----------------------------------------------------------------------------------------------------
@@ -111,6 +229,7 @@ static void draw_part(int index, const char * label, double y) {
 
     simple_text(PART_X, y + 2.0, 12.0, VERSION_X - PART_X - 6.0, gSimpleWhite, label);
     draw_version(row, y + 2.0);
+    list_tip((tRectangle){{VERSION_X, y}, {VERSION_W, 18.0}}, version_help(row));
 
     if ((row->busy != eCiIdle) || ci_model_checking()) {
         return;
@@ -197,6 +316,7 @@ static void draw_header(void) {
     }
 #if defined (CI_HELP)
     simple_button(&gWindow, eHitHelp, 0, MARGIN, 71.0, 60.0, gSimpleButtonGrey, "Help");
+    simple_button(&gWindow, eHitTips, 0, MARGIN + 70.0, 71.0, 100.0, gSimpleButtonGrey, tooltip_on() ? "Tooltips: On" : "Tooltips: Off");
 #endif
 
     if (idle) {
@@ -241,9 +361,11 @@ void ci_draw_frame(void * user, int pixelWidth, int pixelHeight) {
     }
 
     if (gFontReady) {
+        tooltip_begin((gMouse.x >= 0.0) && (gMouse.x < CI_CANVAS_W) && (gMouse.y >= 0.0) && (gMouse.y < CI_CANVAS_H), gMouse, seconds_now());
         draw_header();
         draw_list();
         draw_footer();
+        draw_tip();
     }
     simple_window_end();
 }
@@ -324,6 +446,10 @@ static void press_hit(const tSimpleHit * hit) {
 #endif
             break;
 
+        case eHitTips:
+            ci_draw_turn_tooltips();
+            break;
+
         default:
             press_row((tHitKind)hit->kind, hit->row);
             break;
@@ -332,6 +458,8 @@ static void press_hit(const tSimpleHit * hit) {
 
 bool ci_draw_press(void * user, double x, double y) {
     (void)user;
+    tooltip_pressed(true);      // gone until the pointer moves off; a release is only told of after a drag
+    tooltip_pressed(false);
 
     if (simple_window_press_bar(&gWindow, x, y)) {
         return true;

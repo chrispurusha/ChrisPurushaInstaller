@@ -30,6 +30,7 @@
 #include "synthlibGlobals.h"
 #include "synthlibPanelView.h"
 #include "synthlibUpdate.h"
+#include "tooltip.h"
 
 #define APP_NAME      "ChrisPurushaInstaller"
 #define APP_WIDE      L"ChrisPurushaInstaller"
@@ -41,6 +42,7 @@ enum {
     eMenuCheck = 100,
     eMenuExit,
     eMenuHelp,
+    eMenuTips,
     eMenuAbout,
 };
 
@@ -63,6 +65,7 @@ static const tSynthLibPanel gPanel = {
     .scroll       = ci_draw_scroll,
     .keepsPointer = ci_draw_keeps_pointer,
     .dragTo       = ci_draw_drag_to,
+    .key          = ci_draw_key,
 };
 
 static HWND                 gView;
@@ -135,6 +138,10 @@ static void menu_chosen(HWND hwnd, int item) {
             synthlib_update_native_dialog("How It Works", kHelp, "OK", NULL, NULL, NULL);
             break;
 
+        case eMenuTips:
+            ci_draw_turn_tooltips();
+            break;
+
         case eMenuAbout:
             synthlib_update_native_dialog(APP_NAME " " SYNTHLIB_VERSION_STRING,
                                           "Installs, updates and removes Chris Purusha's plug-ins and applications.\n\nFree software under the GNU General Public License, version 3 or later.",
@@ -181,6 +188,10 @@ static LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_MOUSEWHEEL:      // it goes to the window with the keyboard, which is this one
             return SendMessageW(gView, msg, wParam, lParam);
 
+        case WM_INITMENUPOPUP:
+            CheckMenuItem(GetMenu(hwnd), eMenuTips, MF_BYCOMMAND | (tooltip_on() ? MF_CHECKED : MF_UNCHECKED));
+            return 0;
+
         case WM_COMMAND:
             menu_chosen(hwnd, LOWORD(wParam));
             return 0;
@@ -212,6 +223,7 @@ static HMENU build_menu(void) {
 
     AppendMenuW(file, MF_STRING, eMenuExit, L"E&xit");
     AppendMenuW(help, MF_STRING, eMenuHelp, L"&How It Works");
+    AppendMenuW(help, MF_STRING, eMenuTips, L"&Tooltips (?)");
     AppendMenuW(help, MF_STRING, eMenuCheck, L"&Check for Updates to " APP_WIDE L"...");
     AppendMenuW(help, MF_SEPARATOR, 0, NULL);
     AppendMenuW(help, MF_STRING, eMenuAbout, L"&About " APP_WIDE);

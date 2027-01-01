@@ -26,6 +26,7 @@
 #include "synthlibGlobals.h"
 #include "synthlibPanelView.h"
 #include "synthlibUpdate.h"
+#include "tooltip.h"
 
 #define APP_NAME    "ChrisPurushaInstaller"
 #define APP_REPO    CI_OWNER "/" APP_NAME
@@ -50,9 +51,10 @@ static const tSynthLibPanel   gPanel = {
     .scroll       = ci_draw_scroll,
     .keepsPointer = ci_draw_keeps_pointer,
     .dragTo       = ci_draw_drag_to,
+    .key          = ci_draw_key,
 };
 
-@interface CiAppDelegate : NSObject<NSApplicationDelegate>
+@interface CiAppDelegate : NSObject<NSApplicationDelegate, NSMenuItemValidation>
 @property (strong) NSWindow * window;
 @property (strong) NSTimer *  ticker;
 @end
@@ -62,6 +64,18 @@ static const tSynthLibPanel   gPanel = {
 - (void)checkForUpdates:(id)sender {
     (void)sender;
     synthlib_update_check_now();
+}
+
+- (void)turnTooltips:(id)sender {
+    (void)sender;
+    ci_draw_turn_tooltips();
+}
+
+- (BOOL)validateMenuItem:(NSMenuItem *)item {
+    if (item.action == @selector(turnTooltips:)) {
+        item.state = tooltip_on() ? NSControlStateValueOn : NSControlStateValueOff;
+    }
+    return YES;
 }
 
 - (void)showHelp:(id)sender {
@@ -136,6 +150,7 @@ static void build_menu(void) {
     NSMenu * bar    = [[NSMenu alloc] init];
     NSMenu * app    = add_menu(bar, @"");
     NSMenu * window = nil;
+    NSMenu * help   = nil;
 
     [app addItemWithTitle:@"About " APP_NAME action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
     [app addItemWithTitle:@"Check for Updates to " APP_NAME "..." action:@selector(checkForUpdates:) keyEquivalent:@""];
@@ -145,7 +160,9 @@ static void build_menu(void) {
     window         = add_menu(bar, @"Window");
     [window addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
     [window addItemWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
-    [add_menu(bar, @"Help") addItemWithTitle:@"How It Works" action:@selector(showHelp:) keyEquivalent:@"?"];
+    help           = add_menu(bar, @"Help");
+    [help addItemWithTitle:@"How It Works" action:@selector(showHelp:) keyEquivalent:@"?"];
+    [help addItemWithTitle:@"Tooltips (?)" action:@selector(turnTooltips:) keyEquivalent:@""];
     NSApp.mainMenu = bar;
 }
 

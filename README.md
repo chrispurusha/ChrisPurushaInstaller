@@ -18,6 +18,9 @@ It is free and open source. Donations are gratefully received: see [Support](#su
 
 - Lists everything of mine that has a release, one product to a line, with its application and its plug-in each installed,
   updated or removed on their own. "Install all" and "Update all" take the lot.
+- Moves settings, presets and sounds that are still in their older, hidden folders to one that is easy to find:
+  `/Users/Shared/ChrisPurusha` on a Mac, `C:\Users\Public\ChrisPurusha` on Windows, with a folder for each product.
+  "Move files" is there when there is something to move, and asks first. Close your DAW before it.
 - Reinstall downloads a release again and puts it in place of what is there.
 - Looks for its own updates at each check, and installs them from the button at the top.
 - Installs plug-ins as VST3, Audio Unit or both, as chosen at the top of the window. On Windows and Linux they are VST3s.

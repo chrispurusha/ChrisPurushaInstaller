@@ -31,6 +31,7 @@
 #include "inputState.h"
 #include "prefs.h"
 #include "synthlibDefs.h"
+#include "synthlibFolder.h"
 #include "synthlibSimpleWindow.h"
 #include "synthlibUpdate.h"
 #include "tooltip.h"
@@ -57,6 +58,7 @@ typedef enum {
     eHitRemove,
     eHitHelp,
     eHitTips,
+    eHitMove,
 } tHitKind;
 
 static tSimpleWindow gWindow;          // notes §1
@@ -170,6 +172,8 @@ static const char * hit_help(const tSimpleHit * hit) {
         case eHitRemove:    return "Remove\nMoves it to " CI_BIN ". Its settings and your own presets stay where they are. It asks first.";
 
         case eHitHelp:      return "Help\nSays how it all works, at more length.";
+
+        case eHitMove:      return "Move files\nSettings, presets and sounds are in their older, hidden place. This moves them to one shared folder that is easy to find. It asks first.";
 
         case eHitTips:      return "Tooltips\nWhether these words appear when the pointer rests on something. The ? key turns them on and off too.";
     }
@@ -332,6 +336,26 @@ static void draw_header(void) {
         snprintf(label, sizeof(label), "Install all %d", missing);
         simple_button(&gWindow, eHitMissing, 0, CI_CANVAS_W - MARGIN - 350.0, 71.0, 110.0, gSimpleButtonGrey, label);
     }
+
+    if (idle && (ci_model_to_move() > 0)) {
+        snprintf(label, sizeof(label), "Move files of %d", ci_model_to_move());
+        simple_button(&gWindow, eHitMove, 0, CI_CANVAS_W - MARGIN - 490.0, 71.0, 130.0, gSimpleButtonAmber, label);
+    }
+}
+
+static void move_answered(int choice) {
+    if (choice == 0) {
+        ci_model_move();
+    }
+}
+
+static void ask_to_move(void) {
+    char message[1400], folder[1024];
+
+    snprintf(message, sizeof(message), "Settings, presets and sounds are kept in one folder that is easy to find now:\n\n%s\n\n"
+             "Close your DAW first, and these applications. This moves the files of %s there. Nothing is lost or overwritten, and nothing stays in the old place.",
+             synthlib_folder_shared(folder, sizeof(folder)), ci_model_move_names());
+    synthlib_update_native_dialog("Move your files?", message, "Move", "Not Now", NULL, move_answered);
 }
 
 static void draw_footer(void) {
@@ -438,6 +462,10 @@ static void press_hit(const tSimpleHit * hit) {
 
         case eHitMissing:
             ci_model_install_missing();
+            break;
+
+        case eHitMove:
+            ask_to_move();
             break;
 
         case eHitHelp:

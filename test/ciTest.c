@@ -19,7 +19,7 @@
 
 // ./do-test runs it with SYNTHLIB_UPDATE_ROOT set, so nothing outside that folder is touched. Docs/code-notes/ciTest.md
 //
-//   ciTest <command>...     list, products, self, install:<name>[<.app or .exe>], remove:<name>[<.app or .exe>], updateall, vst3:0|1, au:0|1
+//   ciTest <command>...     list, products, self, install:<name>[<.app or .exe>], remove:<name>[<.app or .exe>], updateall, moves, move, vst3:0|1, au:0|1
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -122,6 +122,19 @@ int main(int argc, char ** argv) {
                        (p->plugin >= 0) ? ci_model_row(p->plugin)->item.name : "-");
             }
 
+            continue;
+        }
+
+        if (strcmp(arg, "moves") == 0) {
+            printf("  %d to move: %s\n", ci_model_to_move(), ci_model_move_names());
+            continue;
+        }
+
+        if (strcmp(arg, "move") == 0) {
+            bool bad = false;
+
+            ci_model_move();
+            printf("  %s\n", ci_model_message(&bad));
             continue;
         }
 

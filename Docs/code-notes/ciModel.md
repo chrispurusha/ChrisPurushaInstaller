@@ -45,3 +45,8 @@ all that is named.
 A script (SetPad) has one form, like an application, but belongs to a host, like a plug-in. It takes the plug-in's place on its
 line, labelled Script. SynthLib finds Live's User Library (its `synthlibUpdate.md` §11). Without one the script is still listed, and
 Install says why it cannot; "Install all" leaves it out, or everyone without Live would end on an error.
+
+## 9. Files in their older place
+Settings, presets and sounds were in each user's hidden library, and are in one shared folder now: SynthLib's `synthlibFolder.md`. When a product's are in the older place still, the header has an amber "Move files of N",
+which asks and then moves them all. Only what is installed is offered, and only once every installed copy of it looks in the new place (its §5): an older one is updated first, and then the button appears.
+A running application is passed over, and the question asks for the DAW to be closed: a program that is open has the older place in mind, and would make it again at its next save.

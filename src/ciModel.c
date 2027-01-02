@@ -28,6 +28,7 @@
 #include "ciModel.h"
 #include "ciPlatform.h"
 #include "prefs.h"
+#include "synthlibFolder.h"
 #include "synthlibUpdate.h"
 
 #ifndef CI_VERSION_STRING
@@ -86,6 +87,8 @@ static tCiRow            gRows[CI_MAX_ITEMS];
 static int               gRowCount;
 static tCiProduct        gProducts[CI_MAX_ITEMS];
 static int               gProductCount;
+static int               gMove[CI_MAX_ITEMS];  // rows whose files can be moved: notes §9
+static int               gMoveCount;
 static bool              gFormat[2]  = {true, true};
 static bool              gPrefsRead;
 static tStep             gStep;
@@ -369,6 +372,119 @@ static bool recall(const char * repo, tSourceRelease * r) {
     return true;
 }
 
+// ---- Files in their older place - notes §9 ------------------------------------------------------------------------
+
+static bool ready_to_move(const char * name) {    // every installed copy of it looks in the new place
+    static char paths[4][SYNTHLIB_INSTALL_PATH];
+    bool        any = false;
+
+    for (int r = 0; r < gRowCount; r++) {
+        const tCiItem * item = &gRows[r].item;
+
+        for (int f = 0; (strcmp(item->name, name) == 0) && !item->script && (f < (in_formats(item) ? CI_FORMATS : 1)); f++) {
+            char bundle[64];
+
+            bundle_name(item, f, bundle);
+
+            for (int n = synthlib_update_installed(bundle, paths, 4); n > 0; n--) {
+                if (!synthlib_folder_known_by(paths[n - 1])) {
+                    return false;
+                }
+                any = true;
+            }
+        }
+    }
+
+    return any;
+}
+
+static void find_moves(void) {
+    gMoveCount = 0;
+
+    for (int r = 0; r < gRowCount; r++) {
+        const char * name = gRows[r].item.name;
+        bool         had  = false;
+
+        for (int i = 0; i < gMoveCount; i++) {
+            had = had || (strcmp(gRows[gMove[i]].item.name, name) == 0);
+        }
+
+        if (!had && (synthlib_folder_state(name) == eFolderToMove) && ready_to_move(name)) {
+            gMove[gMoveCount++] = r;
+        }
+    }
+}
+
+int ci_model_to_move(void) {
+    return gMoveCount;
+}
+
+const char * ci_model_move_names(void) {
+    static char text[640];
+
+    text[0] = '\0';
+
+    for (int i = 0; i < gMoveCount; i++) {
+        size_t n = strlen(text);
+
+        snprintf(text + n, sizeof(text) - n, "%s%s", (i == 0) ? "" : (i == gMoveCount - 1) ? " and " : ", ", gRows[gMove[i]].item.name);
+    }
+
+    return text;
+}
+
+static bool app_is_running(const char * name) {
+    static char paths[4][SYNTHLIB_INSTALL_PATH];
+    char        bundle[96];
+
+    snprintf(bundle, sizeof(bundle), "%s" CI_APP, name);
+
+    for (int n = synthlib_update_installed(bundle, paths, 4); n > 0; n--) {
+        if (ci_app_running(paths[n - 1])) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+void ci_model_move(void) {
+    char text[sizeof(gMessage)], why[256];
+    char folder[1024];
+    int  done = 0, failed = 0;
+
+    text[0] = '\0';
+
+    for (int i = 0; i < gMoveCount; i++) {
+        const char * name = gRows[gMove[i]].item.name;
+
+        if (app_is_running(name)) {
+            snprintf(why, sizeof(why), "it is running. Quit it, then try again");
+        } else if (synthlib_folder_move(name, why, sizeof(why))) {
+            done++;
+            continue;
+        }
+
+        if (failed++ == 0) {
+            snprintf(text, sizeof(text), "%s stays where it was: %s.", name, why);
+        }
+    }
+
+    if ((synthlib_folder_state(SELF) == eFolderToMove) && synthlib_folder_move(SELF, why, sizeof(why))) {
+        prefs_init(SELF);                // its own, read from there now
+    }
+
+    if (failed == 0) {
+        snprintf(text, sizeof(text), "Moved. The files of %d are in %s now.", done, synthlib_folder_shared(folder, sizeof(folder)));
+    } else if ((done > 0) || (failed > 1)) {
+        size_t n = strlen(text);
+
+        snprintf(text + n, sizeof(text) - n, " %d moved, %d not.", done, failed);
+    }
+    say(failed > 0, text);
+    find_moves();
+}
+
 static void finish_check(void) {
     char text[320];
     int  updates;
@@ -380,6 +496,7 @@ static void finish_check(void) {
     gStep   = eStepIdle;
     ci_catalogue_order_as(&gCatalogue, &gWritten);
     make_rows();
+    find_moves();
     updates = ci_model_updates();
 
     if (gFailed > 0) {
@@ -851,6 +968,8 @@ void ci_model_tick(void) {
         for (int i = 0; i < gRowCount; i++) {
             look_at(&gRows[i]);
         }
+
+        find_moves();
     }
     run_next_job();
 }

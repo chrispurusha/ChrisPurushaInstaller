@@ -74,6 +74,11 @@ const char * ci_model_newer_self(void);     // this application's newer release,
 int ci_model_missing(void);
 void ci_model_install_missing(void);
 
+// The older place of settings and sounds, left for the shared one: notes §9
+int ci_model_to_move(void);                  // how many products' files
+const char * ci_model_move_names(void);      // "TiAlike, Z1Alike and G2Alike"
+void ci_model_move(void);
+
 bool ci_model_busy(void);
 const char * ci_model_message(bool * bad);   // the last thing to say
 double ci_model_progress(void);              // 0-1 of a download, below 0 when there is none

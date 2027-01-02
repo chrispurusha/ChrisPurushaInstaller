@@ -24,6 +24,7 @@ products use to update themselves.
   copy is replaced where it is.
 - **No receipts.** Every release carries its version in its `Info.plist`, so what is installed is read from the disk.
 - **Remove means the Trash**, and never settings or presets.
+- **Files in their older place are offered a move, never moved unasked** (`code-notes/ciModel.md` §9).
 - **It updates itself** as every SynthLib product does, and also looks at each check, for the button at the top.
 
 ## Windows
